@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NEON DEFENSE – Spielbare Vollversion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        canvas {
+            display: block;
+            touch-action: manipulation;
+        }
+        .neon-card {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+    <!-- Globale Benachrichtigungsleiste (kein alert/confirm) -->
+    <div id="toast-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-cyan-400/60 text-cyan-200 text-xs sm:text-sm font-bold shadow-2xl max-w-[92vw] text-center"></div>
+
+    <!-- HAUPTMENÜ & UNTERMENÜS -->
+    <div id="menu-screen" class="flex-1 w-full max-w-5xl mx-auto p-3 sm:p-6 flex flex-col justify-center gap-4">
+        <div class="text-center space-y-1">
+            <h1 class="text-3xl sm:text-5xl font-black tracking-tight bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-amber-300 bg-clip-text text-transparent">
+                ⚡ NEON DEFENSE
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400">
+                Spieler: <span id="menu-player-name" class="text-cyan-300 font-bold">Gast</span> •
+                Kristalle: <span id="menu-crystals" class="text-fuchsia-300 font-bold">0 ✦</span> •
+                Beste Welle: <span id="menu-best-wave" class="text-amber-300 font-bold">0</span>
+            </p>
+        </div>
+
+        <!-- Start-Ansicht -->
+        <div id="menu-view-main" class="neon-card rounded-3xl p-4 sm:p-6 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                    <label class="block text-slate-400 mb-1 font-bold">Schwierigkeit</label>
+                    <select id="sel-difficulty" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-bold outline-none">
+                        <option value="easy">Leicht</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="hard">Schwer</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-bold">Start-Spielgeschwindigkeit</label>
+                    <select id="sel-start-speed" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-bold outline-none">
+                        <option value="1" selected>1x Tempo</option>
+                        <option value="2">2x Tempo</option>
+                        <option value="3">3x Tempo</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-bold">Gespeicherter Spielstand</label>
+                    <select id="sel-save-slot" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 font-bold outline-none">
+                        <option value="">Neues Spiel starten</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="btn-play-now" class="w-full py-4 rounded-2xl font-black text-lg sm:text-xl bg-gradient-to-r from-cyan-400 via-emerald-400 to-teal-400 text-slate-950 shadow-lg shadow-cyan-500/25 hover:brightness-110 active:scale-[0.99] transition">
+                ▶ JETZT SPIELEN
+            </button>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-extrabold">
+                <button data-open-view="shop" class="py-3 px-3 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-200 hover:bg-amber-500/25 transition">🛒 Shop &amp; Skill-Tree</button>
+                <button data-open-view="battlepass" class="py-3 px-3 rounded-2xl bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-200 hover:bg-fuchsia-500/25 transition">🎖 Battlepass</button>
+                <button data-open-view="wheel" class="py-3 px-3 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 transition">🎡 Glücksrad</button>
+                <button data-open-view="skins" class="py-3 px-3 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-200 hover:bg-rose-500/25 transition">🎨 Turm-Skins</button>
+                <button data-open-view="codes" class="py-3 px-3 rounded-2xl bg-indigo-500/15 border border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/25 transition">🔑 Codes</button>
+                <button data-open-view="friends" class="py-3 px-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/25 transition">🎁 Freunde &amp; Geschenk</button>
+                <button data-open-view="leaderboard" class="py-3 px-3 rounded-2xl bg-sky-500/15 border border-sky-400/40 text-sky-200 hover:bg-sky-500/25 transition">🏆 Rangliste</button>
+                <button data-open-view="settings" class="py-3 px-3 rounded-2xl bg-slate-800 border border-slate-600 text-slate-200 hover:bg-slate-700 transition">⚙ Einstellungen &amp; Layouts</button>
+            </div>
+        </div>
+
+        <!-- SHOP & SKILL-TREE -->
+        <div id="menu-view-shop" class="hidden neon-card rounded-3xl p-4 sm:p-6 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl sm:text-2xl font-black text-amber-300">🛒 Shop &amp; Skill-Tree</h2>
+                <span class="font-black text-fuchsia-300">Kristalle: <span id="shop-crystals">0</span> ✦</span>
+            </div>
+
+            <div class="space-y-2">
+                <div class="font-black text-cyan-300">Gamepasses &amp; Items</div>
+                <div id="shop-items-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="font-black text-rose-300">Skill-Tree (Krit-Chance, Krit-Multiplikator &amp; Spielfeld)</div>
+                <div id="shop-skilltree" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-slate-800">
+                <div class="font-black text-emerald-300">🎁 Shop-Artikel an Spieler verschenken</div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="shop-gift-player" type="text" placeholder="Empfänger-Spielername..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 outline-none" />
+                    <select id="shop-gift-item" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 outline-none">
+                        <option value="potion">Münztrank (60 ✦)</option>
+                        <option value="spin">+1 Glücksrad-Spin (50 ✦)</option>
+                        <option value="double_money">2x Gold-Pass (650 ✦)</option>
+                        <option value="crit_master">Krit-Meister (800 ✦)</option>
+                        <option value="auto_collect">Kristall-Boost (550 ✦)</option>
+                    </select>
+                    <button id="btn-shop-gift-send" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black shrink-0">Verschenken</button>
+                </div>
+            </div>
+
+            <button data-back-menu class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">← Zurück zum Menü</button>
+        </div>
+
+        <!-- BATTLEPASS & QUESTS -->
+        <div id="menu-view-battlepass" class="hidden neon-card rounded-3xl p-4 sm:p-6 space-y-4 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black text-fuchsia-300">🎖 Battlepass &amp; Quests</h2>
+                    <div class="text-slate-300">Stufe <span id="bp-level" class="font-black text-cyan-300">1</span> • XP: <span id="bp-xp" class="font-bold">0</span></div>
+                </div>
+                <button id="btn-buy-bp-premium" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-fuchsia-500 text-slate-950 font-black">
+                    Premium freischalten (900 ✦)
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <div class="font-bold text-slate-300">Kostenloser Pfad</div>
+                <div id="bp-free-row" class="flex gap-2 overflow-x-auto pb-2"></div>
+                <div class="font-bold text-amber-300">Premium Pfad</div>
+                <div id="bp-prem-row" class="flex gap-2 overflow-x-auto pb-2"></div>
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-slate-800">
+                <div class="font-black text-cyan-300">Quests (Reroll: 50 ✦)</div>
+                <div id="bp-quests-list" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+            </div>
+
+            <button data-back-menu class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">← Zurück zum Menü</button>
+        </div>
+
+        <!-- GLÜCKSRAD -->
+        <div id="menu-view-wheel" class="hidden neon-card rounded-3xl p-4 sm:p-6 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl sm:text-2xl font-black text-cyan-300">🎡 Glücksrad</h2>
+                <div class="font-bold text-amber-300">Verfügbare Spins: <span id="wheel-spins-count">0</span></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                <div class="flex flex-col items-center gap-3">
+                    <canvas id="wheel-canvas" width="240" height="240" class="rounded-full border-4 border-cyan-400/50 shadow-xl"></canvas>
+                    <button id="btn-spin-wheel" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 text-slate-950 font-black">
+                        🎯 Rad drehen
+                    </button>
+                    <div id="wheel-result-text" class="text-cyan-200 font-bold min-h-[1.25rem]"></div>
+                </div>
+                <div class="space-y-2">
+                    <div class="font-black text-amber-300">Gewinne &amp; Wahrscheinlichkeiten (100%)</div>
+                    <div id="wheel-odds-list" class="space-y-1.5"></div>
+                </div>
+            </div>
+            <button data-back-menu class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">← Zurück zum Menü</button>
+        </div>
+
+        <!-- TURM-SKINS -->
+        <div id="menu-view-skins" class="hidden neon-card rounded-3xl p-4 sm:p-6 space-y-4 text-xs">
+            <h2 class="text-xl sm:text-2xl font-black text-rose-300">🎨 Turm-Skins</h2>
+            <div id="skins-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1"></div>
+            <button data-back-menu class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">← Zurück zum Menü</button>
+        </div>
+
+        <!-- CODES & ADMIN-FREISCHALTUNG -->
+        <div id="menu-view-codes" class="hidden neon-card rounded-3xl p-4 sm:p-6 space-y-4 text-xs">
+            <h2 class="text-xl sm:text-2xl font-black text-indigo-300">🔑 Codes einlösen</h2>
+            <p class="text-slate-400">Gib einen Code ein, um Belohnungen oder den geheimen Zugang freizuschalten.</p>
+            <div class="flex gap-2">
+                <input id="code-input" type="text" placeholder="Code eingeben..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 outline-none" />
+                <button id="btn-redeem-code" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-black">Einlösen</button>
+            </div>
+            <div id="code-feedback" class="font-bold text-emerald-300 min-h-[1.25rem]"></div>
+            <button data-back-menu class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">← Zurück zum Menü</button>
+        </div>
+
+        <!-- FREUNDE & LIVE-GESCHENK -->
+        <div id="menu-view-friends" class="hidden neon-card rounded-3xl p-4 sm:p-6 space-y-4 text-xs">
+            <h2 class="text-xl sm:text-2xl font-black text-emerald-300">🎁 Freunde &amp; Live-Geschenk</h2>
+            <div class="flex gap-2">
+                <input id="friend-add-input" type="text" placeholder="Freund hinzufügen..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 outline-none" />
+                <button id="btn-add-friend" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black">Hinzufügen</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select id="gift-friend-select" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 outline-none"></select>
+                <select id="gift-type-select" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 outline-none">
+                    <option value="crystals">50 Kristalle (✦)</option>
+                    <option value="gold">150 Start-Gold (◈)</option>
+                    <option value="spin">1 Glücksrad-Spin</option>
+                    <option value="potion">1 Münztrank</option>
+                </select>
+                <button id="btn-send-live-gift" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 font-black">Live senden</button>
+            </div>
+            <div id="friends-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+            <div id="gift-log" class="space-y-1 text-[11px] text-emerald-200 max-h-28 overflow-y-auto"></div>
+            <button data-back-menu class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">← Zurück zum Menü</button>
+        </div>
+
+        <!-- RANGLISTE -->
+        <div id="menu-view-leaderboard" class="hidden neon-card rounded-3xl p-4 sm:p-6 space-y-4 text-xs">
+            <h2 class="text-xl sm:text-2xl font-black text-sky-300">🏆 Rangliste</h2>
+            <div id="leaderboard-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            <button data-back-menu class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">← Zurück zum Menü</button>
+        </div>
+
+        <!-- EINSTELLUNGEN & LAYOUTS -->
+        <div id="menu-view-settings" class="hidden neon-card rounded-3xl p-4 sm:p-6 space-y-4 text-xs">
+            <h2 class="text-xl sm:text-2xl font-black text-slate-200">⚙ Einstellungen &amp; Layouts</h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-slate-400 mb-1">Spielername</label>
+                    <input id="set-player-name" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 outline-none" />
+                </div>
+                <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <input id="set-show-hp" type="checkbox" class="accent-cyan-400" />
+                    <span>HP-Leisten über Monstern anzeigen</span>
+                </label>
+                <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <input id="set-auto-wave" type="checkbox" class="accent-emerald-400" />
+                    <span>Autoplay (Wellen automatisch starten)</span>
+                </label>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-save-settings" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 font-black">Einstellungen speichern</button>
+                <button id="btn-save-slot-now" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black">Spielstand jetzt sichern</button>
+            </div>
+
+            <!-- Layout speichern & übernehmen -->
+            <div class="space-y-2.5 pt-3 border-t border-slate-800">
+                <div class="font-black text-amber-300">📐 Layout speichern &amp; übernehmen</div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="layout-name-input" type="text" placeholder="Layout-Name (z. B. Spiral-Wall)..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 outline-none" />
+                    <select id="layout-visibility-select" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 outline-none">
+                        <option value="private">Privat</option>
+                        <option value="public">Öffentlich</option>
+                    </select>
+                    <button id="btn-save-layout" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black">Layout speichern</button>
+                </div>
+                <div id="layouts-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+            </div>
+
+            <button data-back-menu class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">← Zurück zum Menü</button>
+        </div>
+    </div>
+
+    <!-- SPIEL-ANSICHT -->
+    <div id="game-screen" class="hidden flex-1 w-full max-w-7xl mx-auto p-2 sm:p-4 flex flex-col gap-3">
+        <!-- Oberes HUD -->
+        <header class="neon-card rounded-2xl px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2 font-black">
+                <span class="px-2.5 py-1 rounded-xl bg-slate-950 border border-amber-500/40 text-amber-300">◈ Gold: <span id="hud-gold">180</span></span>
+                <span class="px-2.5 py-1 rounded-xl bg-slate-950 border border-rose-500/40 text-rose-300">❤ Leben: <span id="hud-lives">20</span>/<span id="hud-max-lives">20</span></span>
+                <span class="px-2.5 py-1 rounded-xl bg-slate-950 border border-cyan-500/40 text-cyan-300">🌊 Welle: <span id="hud-wave">0</span></span>
+                <span class="px-2.5 py-1 rounded-xl bg-slate-950 border border-fuchsia-500/40 text-fuchsia-300">✦ <span id="hud-crystals">0</span></span>
+                <span id="hud-crit-info" class="hidden sm:inline px-2.5 py-1 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-200">⚡ Krit: 10% (1.5x)</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button data-speed="1" class="speed-btn px-2.5 py-1.5 rounded-xl bg-cyan-500 text-slate-950 font-black">1x</button>
+                <button data-speed="2" class="speed-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">2x</button>
+                <button data-speed="3" class="speed-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">3x</button>
+                <button id="btn-rotate-dir" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold">↻ Drehen</button>
+                <button id="btn-start-wave" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black">▶ Welle starten</button>
+                <button id="btn-open-dex" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">📖 Übersicht</button>
+                <button id="btn-open-settings-ingame" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 font-bold">⚙ Einstellungen</button>
+                <button id="btn-back-menu" class="px-2.5 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-500 font-bold">Menü</button>
+            </div>
+        </header>
+
+        <!-- Spielfeld + Bau-Panel -->
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+            <div class="lg:col-span-8 neon-card rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center relative">
+                <canvas id="gameCanvas" class="rounded-xl border border-slate-800"></canvas>
+                <div class="w-full flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px] text-slate-400 px-1">
+                    <span>🟢 Start (links) → 🔴 Ende (rechts) • Türme/Mauern lenken den Weg dynamisch um!</span>
+                    <span id="game-status-label" class="text-cyan-300 font-bold">Bauphase</span>
+                </div>
+
+                <!-- Game-Over / Checkpoint-Reset Overlay -->
+                <div id="gameover-box" class="hidden absolute inset-2 sm:inset-3 rounded-xl bg-slate-950/90 backdrop-blur flex flex-col items-center justify-center gap-3 p-4 text-center">
+                    <h3 class="text-2xl font-black text-rose-400">Alle Leben verloren!</h3>
+                    <p class="text-xs sm:text-sm text-slate-300">
+                        Gestorben in Welle <span id="dead-wave" class="font-black text-amber-300">0</span> →
+                        Checkpoint-Reset auf <span id="checkpoint-wave" class="font-black text-cyan-300">Welle 0</span>.
+                    </p>
+                    <div class="flex gap-2">
+                        <button id="btn-continue-checkpoint" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black">Ab Checkpoint weiterspielen</button>
+                        <button id="btn-full-restart" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">Welle 0 Neustart</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rechtes Panel: Auswahl, Türme, Fallen & Mauer -->
+            <aside class="lg:col-span-4 neon-card rounded-2xl p-3 sm:p-4 space-y-3 text-xs">
+                <!-- Endportal-Upgrade -->
+                <div class="p-3 rounded-xl bg-slate-950 border border-rose-500/40 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-black text-rose-300">🔴 Endportal-Kern (Lv.<span id="portal-level">1</span>)</div>
+                        <div id="portal-stats" class="text-[11px] text-slate-300">+0 Max-Leben • Schockpuls am Ziel</div>
+                    </div>
+                    <button id="btn-upgrade-portal" class="px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-black shrink-0">
+                        Upgrade
+                    </button>
+                </div>
+
+                <!-- Ausgewählter Turm -->
+                <div id="selected-tower-box" class="hidden p-3 rounded-xl bg-slate-950 border border-cyan-400/50 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span id="sel-tower-title" class="font-black text-cyan-300">Turm</span>
+                        <span id="sel-tower-evo-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-black text-[10px]">★0</span>
+                    </div>
+                    <div id="sel-tower-stats" class="text-[11px] text-slate-300 space-y-0.5"></div>
+                    <div class="flex gap-2 pt-1">
+                        <button id="btn-upgrade-tower" class="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black">Upgrade</button>
+                        <button id="btn-sell-tower" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 font-bold">Verkaufen</button>
+                    </div>
+                </div>
+
+                <!-- Ausgewählte Falle -->
+                <div id="selected-trap-box" class="hidden p-3 rounded-xl bg-slate-950 border border-amber-400/50 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span id="sel-trap-title" class="font-black text-amber-300">Falle</span>
+                        <span id="sel-trap-star" class="px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 font-black text-[10px]">★0</span>
+                    </div>
+                    <div id="sel-trap-stats" class="text-[11px] text-slate-300"></div>
+                    <div class="flex gap-2 pt-1">
+                        <button id="btn-upgrade-trap" class="flex-1 py-2 rounded-xl bg-amber-400 text-slate-950 font-black">Falle upgraden</button>
+                        <button id="btn-remove-trap" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 font-bold">Entfernen</button>
+                    </div>
+                </div>
+
+                <!-- Mauer & Fallen -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="font-black text-amber-300">🧱 Mauer &amp; Fallen (max. Lv.5 → ★ Evo)</span>
+                        <button id="btn-open-settings-panel" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-[10px]">⚙ Einstellungen</button>
+                    </div>
+                    <div id="build-traps-grid" class="grid grid-cols-2 gap-1.5"></div>
+                </div>
+
+                <!-- Türme -->
+                <div>
+                    <div class="font-black text-cyan-300 mb-1.5">🗼 Türme (max. Lv.5 → ★ Evo)</div>
+                    <div id="build-towers-grid" class="grid grid-cols-2 gap-1.5 max-h-64 overflow-y-auto pr-1"></div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- INGAME-EINSTELLUNGEN MODAL (DIREKT AUS DEM BAUMENÜ ZUGÄNGLICH) -->
+    <div id="ingame-settings-modal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur flex items-center justify-center p-3">
+        <div class="neon-card rounded-3xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-black text-cyan-300">⚙ Spiel-Einstellungen &amp; Layouts</h2>
+                <button id="btn-close-ingame-settings" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">✕ Schließen</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <input id="ingame-set-show-hp" type="checkbox" class="accent-cyan-400" />
+                    <span>HP-Leisten über Monstern anzeigen</span>
+                </label>
+                <label class="flex items-center gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                    <input id="ingame-set-auto-wave" type="checkbox" class="accent-emerald-400" />
+                    <span>Autoplay (Wellen automatisch starten)</span>
+                </label>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-ingame-save-settings" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 font-black">Einstellungen übernehmen</button>
+                <button id="btn-ingame-save-slot" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black">Spielstand speichern</button>
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-slate-800">
+                <div class="font-black text-amber-300">📐 Layouts im Spiel laden / speichern</div>
+                <div id="ingame-layouts-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TURM- & MONSTER-ÜBERSICHT MODAL -->
+    <div id="dex-modal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur flex items-center justify-center p-3">
+        <div class="neon-card rounded-3xl w-full max-w-3xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-black text-cyan-300">📖 Turm-, Fallen- &amp; Monster-Übersicht</h2>
+                <button id="btn-close-dex" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold">✕ Schließen</button>
+            </div>
+            <div class="space-y-2">
+                <div class="font-black text-amber-300">Türme &amp; Monster-Stärken</div>
+                <div id="dex-towers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+                <div class="font-black text-emerald-300">Monster-Sorten (Laufen, Fliegen, Leicht gepanzert, Schwer gepanzert)</div>
+                <div id="dex-enemies-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN-PANEL (NUR PER CODE AdminNeondefenseJ SICHTBAR) -->
+    <div id="admin-panel" class="hidden fixed bottom-3 right-3 z-50 w-[92vw] max-w-md neon-card rounded-2xl p-4 border-rose-500/60 space-y-3 text-xs">
+        <div class="flex items-center justify-between">
+            <span class="font-black text-rose-400">🛡 ADMIN-PANEL</span>
+            <button id="btn-close-admin" class="px-2 py-0.5 rounded-lg bg-slate-800 font-bold">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+            <button id="adm-gold" class="py-2 px-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">+1.000 Gold</button>
+            <button id="adm-crystals" class="py-2 px-2.5 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 font-bold">+250 Kristalle</button>
+            <button id="adm-spins" class="py-2 px-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-bold">+5 Spins</button>
+            <button id="adm-lives" class="py-2 px-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">Leben voll</button>
+        </div>
+        <div class="space-y-1.5 pt-2 border-t border-slate-800">
+            <div class="font-bold text-slate-300">🎁 Admin-Geschenk an Spielername</div>
+            <div class="flex gap-1.5">
+                <input id="admin-gift-name" type="text" placeholder="Spielername..." class="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 outline-none" />
+                <select id="admin-gift-kind" class="px-2 py-1.5 rounded-xl bg-slate-950 border border-slate-700 outline-none">
+                    <option value="crystals">+100 ✦</option>
+                    <option value="gold">+500 ◈</option>
+                    <option value="spins">+3 Spins</option>
+                    <option value="skin">Admin Void Skin</option>
+                </select>
+                <button id="btn-admin-gift" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 font-black">Senden</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const META_KEY = 'neon_defense_meta_v2';
+            const SAVES_KEY = 'neon_defense_saves_v2';
+            const LAYOUTS_KEY = 'neon_defense_layouts_v2';
+
+            const ENEMY_DEFS = {
+                runner:       { name: 'Neon-Läufer',    moveType: 'run',         armor: 0.00, hp: 48,  speed: 1.55, reward: 10, color: '#22c55e', radius: 0.25, desc: 'Schneller Bodenläufer ohne Rüstung.' },
+                sprinter:     { name: 'Turbo-Sprinter', moveType: 'run',         armor: 0.00, hp: 38,  speed: 2.25, reward: 12, color: '#4ade80', radius: 0.22, desc: 'Sehr flinker Läufer, nutzt Wege & Fallen.' },
+                sky_drone:    { name: 'Himmels-Drohne', moveType: 'fly',         armor: 0.05, hp: 44,  speed: 1.75, reward: 13, color: '#38bdf8', radius: 0.24, desc: 'Fliegt über Bodenfallen hinweg.' },
+                plasma_wasp:  { name: 'Plasma-Wespe',   moveType: 'fly',         armor: 0.10, hp: 62,  speed: 2.05, reward: 16, color: '#818cf8', radius: 0.25, desc: 'Schneller Flieger mit leichter Panzerung.' },
+                light_knight: { name: 'Klingen-Wächter', moveType: 'light_armor', armor: 0.25, hp: 95, speed: 1.35, reward: 18, color: '#facc15', radius: 0.28, desc: 'Leichte Panzerung (25% Reduktion).' },
+                scout_mech:   { name: 'Späher-Mech',    moveType: 'light_armor', armor: 0.30, hp: 115, speed: 1.50, reward: 22, color: '#fbbf24', radius: 0.29, desc: 'Leicht gepanzert mit zügigem Tempo.' },
+                iron_golem:   { name: 'Titan-Golem',    moveType: 'heavy_armor', armor: 0.55, hp: 210, speed: 0.95, reward: 32, color: '#f43f5e', radius: 0.34, desc: 'Schwere Panzerung (55% Reduktion).' },
+                titan_boss:   { name: 'Omega-Titan',    moveType: 'heavy_armor', armor: 0.65, hp: 680, speed: 0.78, reward: 120, color: '#e879f9', radius: 0.42, desc: 'Boss mit schwerer Panzerung & hohem HP-Pool.' }
+            };
+
+            // 18 spielbare Türme mit verschiedenen Maßen (w x h) & Rollen gegen Monster-Sorten
+            const TOWER_DEFS = {
+                blaster:    { name: 'Puls-Blaster',    w: 1, h: 1, cost: 40,  range: 3.1, damage: 18, fireRate: 1.6, color: '#22d3ee', vs: 'run',         evoName: 'Hyper-Blaster',    evoAbility: 'Doppel-Salve + Krit-Funken' },
+                antiair:    { name: 'Flak-Turm',       w: 1, h: 2, cost: 60,  range: 3.8, damage: 24, fireRate: 1.5, color: '#38bdf8', vs: 'fly',         evoName: 'Himmels-Sturm',    evoAbility: 'Schock-Explosionswolke gegen Flieger' },
+                slasher:    { name: 'Klingen-Turm',    w: 1, h: 1, cost: 75,  range: 2.7, damage: 26, fireRate: 1.8, color: '#facc15', vs: 'light_armor', evoName: 'Klingen-Wirbel',   evoAbility: 'Blutungs-Schnitt (Zusatzschaden)' },
+                piercer:    { name: 'Panzer-Brecher',  w: 2, h: 1, cost: 95,  range: 3.6, damage: 46, fireRate: 0.85, color: '#f43f5e', vs: 'heavy_armor', pierceArmor: true, evoName: 'Kern-Durchschuss', evoAbility: 'Ignoriert 100% Panzerung + Schock' },
+                frost:      { name: 'Kryo-Spule',      w: 1, h: 2, cost: 65,  range: 3.0, damage: 12, fireRate: 1.2, color: '#67e8f9', slow: 0.5, vs: 'run', evoName: 'Absolut-Null', evoAbility: 'Tiefkühl-Welle verlangsamt Gruppe' },
+                tesla:      { name: 'Tesla-Mast',      w: 2, h: 2, cost: 120, range: 3.3, damage: 30, fireRate: 1.35, color: '#c084fc', chain: 2, vs: 'fly', evoName: 'Gewitter-Kette', evoAbility: 'Springt auf bis zu 4 Ziele über' },
+                laser:      { name: 'Fokus-Laser',     w: 1, h: 3, cost: 135, range: 4.3, damage: 34, fireRate: 1.9, color: '#fb7185', vs: 'light_armor', evoName: 'Prisma-Strahl', evoAbility: 'Überhitzter Strahl mit Brandspur' },
+                artillery:  { name: 'Mörser-Geschütz', w: 2, h: 2, cost: 150, range: 4.5, damage: 62, fireRate: 0.65, splash: 1.35, pierceArmor: true, vs: 'heavy_armor', evoName: 'Bunker-Buster', evoAbility: 'Riesiger Flächenkrater' },
+                vortex:     { name: 'Vortex-Kanone',   w: 2, h: 1, cost: 170, range: 3.5, damage: 42, fireRate: 1.25, color: '#34d399', vs: 'run', evoName: 'Singularity', evoAbility: 'Zieht Läufer kurz zurück' },
+                sky_lance:  { name: 'Himmels-Lanze',   w: 1, h: 3, cost: 190, range: 4.7, damage: 55, fireRate: 1.15, color: '#60a5fa', vs: 'fly', evoName: 'Sternen-Speer', evoAbility: 'Blitz-Durchschlag auf fliegende Ziele' },
+                ion_cutter: { name: 'Ionen-Schneider', w: 2, h: 2, cost: 210, range: 3.6, damage: 58, fireRate: 1.4, color: '#fbbf24', pierceArmor: true, vs: 'light_armor', evoName: 'Plasma-Säge', evoAbility: 'Schneidet leichte & mittlere Rüstung' },
+                omega_core: { name: 'Omega-Reaktor',   w: 3, h: 3, cost: 280, range: 4.4, damage: 92, fireRate: 1.3, splash: 1.5, pierceArmor: true, vs: 'heavy_armor', evoName: 'Supernova-Kern', evoAbility: 'Ketten-Nova bei jedem Treffer' },
+                arc_sniper: { name: 'Bogen-Scharfschütze', w: 1, h: 2, cost: 125, range: 5.5, damage: 68, fireRate: 0.75, color: '#2dd4bf', vs: 'fly', evoName: 'Himmels-Präzision', evoAbility: 'Hochgeschwindigkeits-Schuss gegen Flieger' },
+                cryo_mortar:{ name: 'Frost-Mörser',    w: 2, h: 2, cost: 145, range: 4.1, damage: 38, fireRate: 0.9, splash: 1.4, slow: 0.55, color: '#7dd3fc', vs: 'run', evoName: 'Gletscher-Krater', evoAbility: 'Vereist Boden-Läufer im Flächenradius' },
+                acid_turret:{ name: 'Säure-Werfer',    w: 1, h: 2, cost: 155, range: 3.4, damage: 36, fireRate: 1.45, pierceArmor: true, color: '#a3e635', vs: 'light_armor', evoName: 'Ätz-Katalysator', evoAbility: 'Löst Panzerung nachhaltig auf' },
+                rail_cannon:{ name: 'Rail-Kanone',     w: 2, h: 1, cost: 225, range: 5.0, damage: 84, fireRate: 0.8, pierceArmor: true, color: '#f472b6', vs: 'heavy_armor', evoName: 'Magnet-Schlag', evoAbility: 'Durchschlägt schwere Rüstung mit Wucht' },
+                storm_spire:{ name: 'Sturm-Turm',      w: 2, h: 2, cost: 245, range: 3.9, damage: 54, fireRate: 1.6, chain: 3, color: '#a78bfa', vs: 'fly', evoName: 'Orkan-Spule', evoAbility: 'Kettenblitze treffen bis zu 5 Ziele' },
+                aegis_nova: { name: 'Aegis-Nova',      w: 3, h: 3, cost: 320, range: 4.8, damage: 105, fireRate: 1.25, splash: 1.7, pierceArmor: true, color: '#f59e0b', vs: 'heavy_armor', evoName: 'Aegis-Zenit', evoAbility: 'Massive Nova-Explosion mit Schockwelle' }
+            };
+
+            // 10 aufrüstbare Fallen (inkl. Mauer) mit unterschiedlichen Maßen (w x h)
+            const TRAP_DEFS = {
+                wall:        { name: 'Energie-Mauer',   w: 1, h: 1, cost: 15,  damage: 0,  isWall: true, color: '#475569', desc: 'Lenkt Boden-Monster um.' },
+                spikes:      { name: 'Stachel-Falle',   w: 1, h: 1, cost: 25,  damage: 24, cooldown: 0.8, color: '#f43f5e', desc: 'Verletzt Boden-Monster auf dem Weg.' },
+                tar_trap:    { name: 'Teer-Falle',      w: 1, h: 2, cost: 30,  damage: 10, slow: 0.55, cooldown: 1.0, color: '#a16207', desc: 'Verlangsamt Läufer stark.' },
+                shock_pad:   { name: 'Schock-Platte',   w: 2, h: 1, cost: 40,  damage: 32, cooldown: 1.1, color: '#38bdf8', desc: 'Elektrischer Schlag beim Drüberlaufen.' },
+                saw_blade:   { name: 'Kreissäge',       w: 1, h: 1, cost: 50,  damage: 45, cooldown: 0.75, color: '#facc15', desc: 'Schneidet leicht gepanzerte Gegner.' },
+                landmine:    { name: 'Plasma-Mine',     w: 1, h: 1, cost: 55,  damage: 78, splash: 1.2, cooldown: 1.6, color: '#fb923c', desc: 'Explodiert mit Flächenschaden.' },
+                acid_pool:   { name: 'Säure-Becken',    w: 2, h: 2, cost: 60,  damage: 38, acid: true, cooldown: 1.0, color: '#22c55e', desc: 'Ätzt gegnerische Rüstung auf.' },
+                frost_rune:  { name: 'Frost-Rune',      w: 1, h: 2, cost: 65,  damage: 28, slow: 0.65, cooldown: 1.1, color: '#67e8f9', desc: 'Friert Gegner temporär ein.' },
+                pulse_coil:  { name: 'Impuls-Spule',    w: 2, h: 1, cost: 80,  damage: 56, cooldown: 0.95, color: '#c084fc', desc: 'Hoher Impuls-Schaden am Pfad.' },
+                void_snare:  { name: 'Void-Falle',      w: 2, h: 2, cost: 100, damage: 95, slow: 0.5, cooldown: 1.2, color: '#e879f9', desc: 'Schwerer Void-Schaden für zähe Ziele.' }
+            };
+
+            const SKINS = [
+                { id: 'default', name: 'Neon Standard', color: null, unlock: 'Standard' },
+                { id: 'cyber_gold', name: 'Cyber Gold', color: '#fbbf24', unlock: 'Battlepass Stufe 2' },
+                { id: 'crimson_fury', name: 'Crimson Fury', color: '#f43f5e', unlock: 'Glücksrad (12%)' },
+                { id: 'arctic_pulse', name: 'Arctic Pulse', color: '#38bdf8', unlock: 'Glücksrad (8%)' },
+                { id: 'emerald_venom', name: 'Emerald Venom', color: '#10b981', unlock: 'Welle 5 erreichen' },
+                { id: 'violet_storm', name: 'Violet Storm', color: '#a855f7', unlock: 'Welle 10 erreichen' },
+                { id: 'solar_flare', name: 'Solar Flare', color: '#f97316', unlock: 'Code: SOLAR2026' },
+                { id: 'admin_void', name: 'Admin Void', color: '#e879f9', unlock: 'Admin-Geschenk / Code' }
+            ];
+
+            const WHEEL_ITEMS = [
+                { label: '40 Kristalle', chance: 30, type: 'crystals', amount: 40, color: '#0ea5e9' },
+                { label: '100 Start-Gold', chance: 25, type: 'gold', amount: 100, color: '#eab308' },
+                { label: '1 Münztrank', chance: 15, type: 'potion', amount: 1, color: '#10b981' },
+                { label: '100 Kristalle', chance: 12, type: 'crystals', amount: 100, color: '#8b5cf6' },
+                { label: 'Skin: Crimson Fury', chance: 12, type: 'skin', skinId: 'crimson_fury', color: '#f43f5e' },
+                { label: 'Skin: Arctic Pulse', chance: 6, type: 'skin', skinId: 'arctic_pulse', color: '#06b6d4' }
+            ];
+
+            const GAMEPASS_DEFS = [
+                { id: 'double_money', name: '2x Gold-Pass', cost: 650, desc: 'Verdoppelt erhaltenes Gold dauerhaft.' },
+                { id: 'crit_master', name: 'Krit-Meister Pass', cost: 800, desc: '+15% Krit-Chance & +0.75x Krit-Schaden.' },
+                { id: 'auto_collect', name: 'Kristall-Boost Pass', cost: 550, desc: '+50% Kristalle bei Boss- & Wellen-Siegen.' }
+            ];
+
+            const BP_TIERS = [
+                { tier: 1, xp: 100, free: { type: 'crystals', amount: 60, label: '60 ✦' }, prem: { type: 'crystals', amount: 180, label: '180 ✦' } },
+                { tier: 2, xp: 200, free: { type: 'potion', amount: 1, label: '1x Trank' }, prem: { type: 'skin', skinId: 'cyber_gold', label: 'Cyber Gold Skin' } },
+                { tier: 3, xp: 300, free: { type: 'spin', amount: 1, label: '+1 Spin' }, prem: { type: 'crystals', amount: 250, label: '250 ✦' } },
+                { tier: 4, xp: 450, free: { type: 'crystals', amount: 120, label: '120 ✦' }, prem: { type: 'spin', amount: 3, label: '+3 Spins' } }
+            ];
+
+            function defaultMeta() {
+                return {
+                    playerName: 'Gast',
+                    crystals: 120,
+                    bestWave: 0,
+                    showHp: true,
+                    autoWave: false,
+                    adminUnlocked: false,
+                    wheelSpins: 2,
+                    activeSkin: 'default',
+                    unlockedSkins: ['default'],
+                    ownedPasses: [],
+                    potions: 1,
+                    critChanceUpgrades: 0, // Start 10%, max 10 upgrades -> max 30%
+                    critMultUpgrades: 0,   // Start 1.5x, max 10 upgrades -> max 3.5x
+                    gridExpandUpgrades: 0, // max 4 upgrades -> vergrößert Spielfeld
+                    bpXp: 0,
+                    bpPremium: false,
+                    bpClaimedFree: [],
+                    bpClaimedPrem: [],
+                    quests: [
+                        { id: 'q1', text: 'Besiege 25 Monster', kind: 'kills', goal: 25, progress: 0, xp: 80, claimed: false },
+                        { id: 'q2', text: 'Erreiche Welle 4', kind: 'wave', goal: 4, progress: 0, xp: 110, claimed: false },
+                        { id: 'q3', text: 'Baue 5 Türme', kind: 'builds', goal: 5, progress: 0, xp: 75, claimed: false }
+                    ],
+                    friends: ['Nova', 'Kairo'],
+                    giftLog: [],
+                    redeemedCodes: []
+                };
+            }
+
+            function loadMeta() {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+                    return { ...defaultMeta(), ...(raw || {}) };
+                } catch {
+                    return defaultMeta();
+                }
+            }
+
+            function saveMeta() {
+                try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch {}
+            }
+
+            function loadSaves() {
+                try { return JSON.parse(localStorage.getItem(SAVES_KEY) || '[]'); } catch { return []; }
+            }
+
+            function saveSaves(list) {
+                try { localStorage.setItem(SAVES_KEY, JSON.stringify(list)); } catch {}
+            }
+
+            function loadLayouts() {
+                try { return JSON.parse(localStorage.getItem(LAYOUTS_KEY) || '[]'); } catch { return []; }
+            }
+
+            function saveLayouts(list) {
+                try { localStorage.setItem(LAYOUTS_KEY, JSON.stringify(list)); } catch {}
+            }
+
+            let meta = loadMeta();
+            let toastTimer = null;
+
+            function showToast(msg) {
+                const el = document.getElementById('toast-banner');
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.remove('hidden');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+            }
+
+            function getCritChance() {
+                const passBonus = meta.ownedPasses.includes('crit_master') ? 0.15 : 0;
+                return Math.min(0.85, 0.10 + meta.critChanceUpgrades * 0.02 + passBonus);
+            }
+
+            function getCritMultiplier() {
+                const passBonus = meta.ownedPasses.includes('crit_master') ? 0.75 : 0;
+                return +(1.5 + meta.critMultUpgrades * 0.20 + passBonus).toFixed(2);
+            }
+
+            function getGridSize() {
+                const extra = Math.min(4, meta.gridExpandUpgrades || 0) * 2;
+                return { cols: 11 + extra, rows: 7 + Math.floor(extra / 2) };
+            }
+
+            // Spielzustand
+            let cols = 11, rows = 7, cellSize = 48;
+            let startCell = { c: 0, r: 3 };
+            let endCell = { c: 10, r: 3 };
+
+            const state = {
+                active: false,
+                difficulty: 'normal',
+                speed: 1,
+                gold: 180,
+                lives: 20,
+                maxLives: 20,
+                portalLevel: 1,
+                wave: 0,
+                waveActive: false,
+                spawnQueue: [],
+                spawnTimer: 0,
+                buildTool: 'blaster',
+                wallDirH: true,
+                path: [],
+                traps: [], // { c, r, type, level, stars, cooldown }
+                towers: [], // { c, r, type, level, stars, cooldown, angle, specialTimer }
+                enemies: [],
+                projectiles: [],
+                effects: [],
+                selectedTower: null,
+                selectedTrap: null,
+                kills: 0,
+                builds: 0
+            };
+
+            function syncGridDimensions(resetEntities = false) {
+                const sz = getGridSize();
+                cols = sz.cols;
+                rows = sz.rows;
+                startCell = { c: 0, r: Math.floor(rows / 2) };
+                endCell = { c: cols - 1, r: Math.floor(rows / 2) };
+                resizeCanvas();
+                state.path = computePath() || [{ ...startCell }, { ...endCell }];
+                if (resetEntities) {
+                    state.towers = [];
+                    state.traps = [];
+                    state.enemies = [];
+                    state.projectiles = [];
+                }
+            }
+
+            function getFootprintCells(def, c, r) {
+                const w = state.wallDirH ? (def.w || 1) : (def.h || 1);
+                const h = state.wallDirH ? (def.h || 1) : (def.w || 1);
+                const cells = [];
+                for (let dc = 0; dc < w; dc++) {
+                    for (let dr = 0; dr < h; dr++) {
+                        cells.push({ c: c + dc, r: r + dr });
+                    }
+                }
+                return { cells, w, h };
+            }
+
+            function isCellBlocked(c, r, ignoreTrap = null) {
+                if (c < 0 || r < 0 || c >= cols || r >= rows) return true;
+                if (state.towers.some(t => c >= t.c && c < t.c + (t.w || 1) && r >= t.r && r < t.r + (t.h || 1))) return true;
+                if (state.traps.some(tr => {
+                    if (tr === ignoreTrap || !TRAP_DEFS[tr.type]?.isWall) return false;
+                    return c >= tr.c && c < tr.c + (tr.w || 1) && r >= tr.r && r < tr.r + (tr.h || 1);
+                })) return true;
+                return false;
+            }
+
+            // BFS-Pfad von festem Start zu festem Ende unter Umgehung von Türmen & Mauern
+            function computePath(extraBlockedCells = []) {
+                const blockedSet = new Set(extraBlockedCells.map(p => `${p.c},${p.r}`));
+                const queue = [[startCell.c, startCell.r]];
+                const visited = new Set([`${startCell.c},${startCell.r}`]);
+                const parent = new Map();
+                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+                while (queue.length > 0) {
+                    const [c, r] = queue.shift();
+                    if (c === endCell.c && r === endCell.r) {
+                        const out = [];
+                        let cur = `${c},${r}`;
+                        while (cur) {
+                            const [pc, pr] = cur.split(',').map(Number);
+                            out.push({ c: pc, r: pr });
+                            cur = parent.get(cur);
+                        }
+                        return out.reverse();
+                    }
+                    for (const [dc, dr] of dirs) {
+                        const nc = c + dc, nr = r + dr;
+                        const key = `${nc},${nr}`;
+                        if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || visited.has(key) || blockedSet.has(key)) continue;
+                        if (isCellBlocked(nc, nr)) continue;
+                        visited.add(key);
+                        parent.set(key, `${c},${r}`);
+                        queue.push([nc, nr]);
+                    }
+                }
+                return null;
+            }
+
+            function resizeCanvas() {
+                const canvas = document.getElementById('gameCanvas');
+                if (!canvas) return;
+                const parent = canvas.parentElement;
+                const availW = Math.max(280, (parent ? parent.clientWidth - 24 : window.innerWidth - 32));
+                const availH = Math.max(240, Math.min(window.innerHeight * 0.58, 540));
+                cellSize = Math.max(24, Math.floor(Math.min(availW / cols, availH / rows)));
+                canvas.width = cols * cellSize;
+                canvas.height = rows * cellSize;
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+
+            function progressQuest(kind, amountOrValue) {
+                meta.quests.forEach(q => {
+                    if (q.claimed || q.kind !== kind) return;
+                    if (kind === 'wave') q.progress = Math.max(q.progress, amountOrValue);
+                    else q.progress += amountOrValue;
+                });
+            }
+
+            function resetGameState(startWaveNum = 0, keepEntities = false) {
+                state.wave = startWaveNum;
+                state.waveActive = false;
+                state.spawnQueue = [];
+                state.spawnTimer = 0;
+                state.lives = state.maxLives;
+                state.enemies = [];
+                state.projectiles = [];
+                state.effects = [];
+                if (!keepEntities) {
+                    state.gold = 180 + (meta.potions > 0 ? 0 : 0);
+                    state.portalLevel = 1;
+                    state.maxLives = 20;
+                    state.lives = 20;
+                    state.traps = [];
+                    state.towers = [];
+                    state.selectedTower = null;
+                    state.selectedTrap = null;
+                }
+                syncGridDimensions(false);
+                document.getElementById('gameover-box').classList.add('hidden');
+                updateAllUI();
+            }
+
+            function startWave() {
+                if (state.waveActive) return;
+                state.path = computePath();
+                if (!state.path) {
+                    showToast('Kein Weg zum Ziel frei! Entferne ein Hindernis.');
+                    return;
+                }
+                state.wave += 1;
+                state.waveActive = true;
+                state.spawnQueue = [];
+
+                const kinds = ['runner', 'sprinter', 'sky_drone', 'plasma_wasp', 'light_knight', 'scout_mech', 'iron_golem'];
+                const count = 6 + state.wave * 2;
+                for (let i = 0; i < count; i++) {
+                    const poolMax = Math.min(kinds.length, 2 + Math.floor(state.wave * 0.8));
+                    state.spawnQueue.push(kinds[i % poolMax]);
+                }
+                if (state.wave % 5 === 0) state.spawnQueue.push('titan_boss');
+                state.spawnTimer = 0.25;
+                progressQuest('wave', state.wave);
+                updateAllUI();
+            }
+
+            function spawnEnemy(kind) {
+                const def = ENEMY_DEFS[kind] || ENEMY_DEFS.runner;
+                const diffMult = state.difficulty === 'hard' ? 1.3 : state.difficulty === 'easy' ? 0.8 : 1.0;
+                const hp = Math.round(def.hp * (1 + (state.wave - 1) * 0.24) * diffMult);
+                const startPt = state.path[0] || startCell;
+                state.enemies.push({
+                    kind,
+                    name: def.name,
+                    moveType: def.moveType,
+                    armor: def.armor,
+                    hp,
+                    maxHp: hp,
+                    speed: def.speed,
+                    reward: def.reward,
+                    color: def.color,
+                    radius: def.radius,
+                    pathIndex: 0,
+                    x: (startPt.c + 0.5) * cellSize,
+                    y: (startPt.r + 0.5) * cellSize,
+                    slowTimer: 0,
+                    slowFactor: 1,
+                    trapCooldown: 0,
+                    flash: 0
+                });
+            }
+
+            function getTowerStats(t) {
+                const def = TOWER_DEFS[t.type];
+                const starBoost = 1 + Math.min(1, t.stars || 0) * 0.20;
+                const lvlBoost = 1 + ((t.level || 1) - 1) * 0.22;
+                return {
+                    damage: def.damage * lvlBoost * starBoost,
+                    range: def.range * (1 + Math.min(1, t.stars || 0) * 0.20 + ((t.level || 1) - 1) * 0.04),
+                    fireRate: def.fireRate * (1 + Math.min(1, t.stars || 0) * 0.20 + ((t.level || 1) - 1) * 0.06),
+                    splash: (def.splash || 0) * starBoost,
+                    pierceArmor: Boolean(def.pierceArmor),
+                    chain: (def.chain || 0) + ((t.stars || 0) >= 1 ? 2 : 0),
+                    slow: def.slow || 0
+                };
+            }
+
+            function getTrapStats(tr) {
+                const def = TRAP_DEFS[tr.type];
+                const starBoost = 1 + Math.min(1, tr.stars || 0) * 0.20;
+                const lvlBoost = 1 + ((tr.level || 1) - 1) * 0.25;
+                return {
+                    damage: (def.damage || 0) * lvlBoost * starBoost,
+                    cooldown: Math.max(0.25, (def.cooldown || 1.0) / starBoost),
+                    slow: def.slow || 0,
+                    splash: (def.splash || 0) * starBoost
+                };
+            }
+
+            function getUpgradeCost(baseCost, level) {
+                return Math.round(baseCost * 0.75 * level);
+            }
+
+            function damageEnemy(enemy, rawDamage, opts = {}) {
+                if (!enemy || enemy.hp <= 0) return;
+                const effArmor = opts.pierceArmor ? 0 : Math.max(0, enemy.armor - (opts.acidStrip || 0));
+                let dmg = rawDamage * (1 - Math.min(0.85, effArmor));
+
+                const isCrit = Math.random() < getCritChance();
+                if (isCrit) dmg *= getCritMultiplier();
+
+                enemy.hp -= dmg;
+                enemy.flash = 0.1;
+
+                if (opts.slow && enemy.moveType !== 'fly') {
+                    enemy.slowTimer = 1.6;
+                    enemy.slowFactor = Math.min(enemy.slowFactor, 1 - opts.slow);
+                }
+
+                if (isCrit) {
+                    state.effects.push({ x: enemy.x, y: enemy.y - 8, text: `KRIT ${Math.round(dmg)}!`, color: '#fde047', life: 0.55 });
+                }
+
+                if (enemy.hp <= 0) {
+                    const goldMult = (meta.ownedPasses.includes('double_money') ? 2 : 1) * (state.difficulty === 'easy' ? 1.15 : 1);
+                    const gain = Math.max(1, Math.round(enemy.reward * goldMult));
+                    state.gold += gain;
+                    state.kills += 1;
+                    meta.bpXp += enemy.kind === 'titan_boss' ? 45 : 5;
+                    if (enemy.kind === 'titan_boss') {
+                        const cGain = meta.ownedPasses.includes('auto_collect') ? 45 : 30;
+                        meta.crystals += cGain;
+                        showToast(`Omega-Titan besiegt! +${cGain} ✦`);
+                    }
+                    progressQuest('kills', 1);
+                    state.effects.push({ x: enemy.x, y: enemy.y, text: `+${gain}◈`, color: '#4ade80', life: 0.65 });
+                }
+            }
+
+            function updateSimulation(dt) {
+                if (!state.active) return;
+                const sDt = dt * state.speed;
+
+                // Effekte
+                for (let i = state.effects.length - 1; i >= 0; i--) {
+                    state.effects[i].life -= sDt;
+                    state.effects[i].y -= 18 * sDt;
+                    if (state.effects[i].life <= 0) state.effects.splice(i, 1);
+                }
+
+                // Projektile
+                for (let i = state.projectiles.length - 1; i >= 0; i--) {
+                    const p = state.projectiles[i];
+                    const target = p.target;
+                    if (!target || target.hp <= 0) {
+                        state.projectiles.splice(i, 1);
+                        continue;
+                    }
+                    const dx = target.x - p.x;
+                    const dy = target.y - p.y;
+                    const dist = Math.hypot(dx, dy);
+                    const step = p.speed * sDt;
+                    if (dist <= step || dist < 4) {
+                        damageEnemy(target, p.damage, p);
+                        if (p.splash > 0) {
+                            for (const other of state.enemies) {
+                                if (other !== target && other.hp > 0 && Math.hypot(other.x - target.x, other.y - target.y) <= p.splash * cellSize) {
+                                    damageEnemy(other, p.damage * 0.55, { ...p, slow: 0 });
+                                }
+                            }
+                        }
+                        if (p.chain > 0) {
+                            let jumps = p.chain;
+                            for (const other of state.enemies) {
+                                if (jumps <= 0) break;
+                                if (other !== target && other.hp > 0 && Math.hypot(other.x - target.x, other.y - target.y) <= 2.2 * cellSize) {
+                                    damageEnemy(other, p.damage * 0.6, p);
+                                    jumps--;
+                                }
+                            }
+                        }
+                        state.projectiles.splice(i, 1);
+                    } else {
+                        p.x += (dx / dist) * step;
+                        p.y += (dy / dist) * step;
+                    }
+                }
+
+                // Fallen-Cooldowns
+                for (const tr of state.traps) {
+                    if (tr.cooldown > 0) tr.cooldown -= sDt;
+                }
+
+                // Monster spawnen
+                if (state.waveActive && state.spawnQueue.length > 0) {
+                    state.spawnTimer -= sDt;
+                    if (state.spawnTimer <= 0) {
+                        spawnEnemy(state.spawnQueue.shift());
+                        state.spawnTimer = 0.75;
+                    }
+                }
+
+                // Monster bewegen
+                for (let i = state.enemies.length - 1; i >= 0; i--) {
+                    const e = state.enemies[i];
+                    if (e.hp <= 0) {
+                        state.enemies.splice(i, 1);
+                        continue;
+                    }
+                    if (e.flash > 0) e.flash -= sDt;
+                    if (e.trapCooldown > 0) e.trapCooldown -= sDt;
+                    if (e.slowTimer > 0) {
+                        e.slowTimer -= sDt;
+                    } else {
+                        e.slowFactor = 1;
+                    }
+
+                    const nextNode = state.path[e.pathIndex + 1];
+                    if (!nextNode) {
+                        const portalShock = Math.max(0, (state.portalLevel - 1) * 18);
+                        if (portalShock > 0) {
+                            damageEnemy(e, portalShock, { pierceArmor: true });
+                            state.effects.push({ x: e.x, y: e.y - 12, text: `PORTAL -${portalShock}`, color: '#fb7185', life: 0.6 });
+                        }
+                        if (e.hp > 0) {
+                            state.lives = Math.max(0, state.lives - (e.kind === 'titan_boss' ? 5 : 1));
+                        }
+                        state.enemies.splice(i, 1);
+                        if (state.lives <= 0) {
+                            // Reset auf die letzte 10er-Welle (z. B. 43 -> 40, 98 -> 90)
+                            const checkpoint = Math.floor(state.wave / 10) * 10;
+                            state.waveActive = false;
+                            state.spawnQueue = [];
+                            state.enemies = [];
+                            document.getElementById('dead-wave').textContent = state.wave;
+                            document.getElementById('checkpoint-wave').textContent = `Welle ${checkpoint}`;
+                            document.getElementById('gameover-box').classList.remove('hidden');
+                            state.wave = checkpoint;
+                            updateAllUI();
+                            return;
+                        }
+                        continue;
+                    }
+
+                    const tx = (nextNode.c + 0.5) * cellSize;
+                    const ty = (nextNode.r + 0.5) * cellSize;
+                    const dx = tx - e.x;
+                    const dy = ty - e.y;
+                    const dist = Math.hypot(dx, dy);
+                    const spd = e.speed * e.slowFactor * cellSize * sDt;
+
+                    if (dist <= spd || dist < 0.5) {
+                        e.x = tx;
+                        e.y = ty;
+                        e.pathIndex += 1;
+
+                        // Boden-Fallen prüfen (nur für nicht-fliegende Monster)
+                        if (e.moveType !== 'fly' && e.trapCooldown <= 0) {
+                            const trapHere = state.traps.find(tr => {
+                                if (TRAP_DEFS[tr.type]?.isWall) return false;
+                                return nextNode.c >= tr.c && nextNode.c < tr.c + (tr.w || 1) && nextNode.r >= tr.r && nextNode.r < tr.r + (tr.h || 1);
+                            });
+                            if (trapHere) {
+                                const tStats = getTrapStats(trapHere);
+                                trapHere.cooldown = tStats.cooldown;
+                                e.trapCooldown = 0.45;
+                                damageEnemy(e, tStats.damage, {
+                                    slow: tStats.slow,
+                                    splash: tStats.splash,
+                                    acidStrip: TRAP_DEFS[trapHere.type]?.acid ? 0.15 : 0
+                                });
+                            }
+                        }
+                    } else {
+                        e.x += (dx / dist) * spd;
+                        e.y += (dy / dist) * spd;
+                    }
+                }
+
+                // Türme schießen
+                for (const t of state.towers) {
+                    t.cooldown -= sDt;
+                    if (t.cooldown > 0) continue;
+                    const stats = getTowerStats(t);
+                    const tx = (t.c + (t.w || 1) * 0.5) * cellSize;
+                    const ty = (t.r + (t.h || 1) * 0.5) * cellSize;
+                    const rangePx = stats.range * cellSize;
+
+                    const inRange = state.enemies.filter(e => e.hp > 0 && Math.hypot(e.x - tx, e.y - ty) <= rangePx);
+                    if (inRange.length === 0) continue;
+
+                    const preferred = inRange.filter(e => e.moveType === TOWER_DEFS[t.type].vs);
+                    const target = (preferred.length > 0 ? preferred : inRange)[0];
+
+                    t.cooldown = 1 / stats.fireRate;
+                    t.angle = Math.atan2(target.y - ty, target.x - tx);
+                    state.projectiles.push({
+                        x: tx,
+                        y: ty,
+                        target,
+                        speed: 9.5 * cellSize,
+                        damage: stats.damage,
+                        splash: stats.splash,
+                        chain: stats.chain,
+                        pierceArmor: stats.pierceArmor,
+                        slow: stats.slow,
+                        color: SKIN_DEFS_COLOR(t)
+                    });
+                }
+
+                // Wellenende
+                if (state.waveActive && state.spawnQueue.length === 0 && state.enemies.length === 0) {
+                    state.waveActive = false;
+                    const waveGold = 35 + state.wave * 8;
+                    state.gold += waveGold;
+                    const cBonus = meta.ownedPasses.includes('auto_collect') ? 15 : 10;
+                    meta.crystals += cBonus;
+                    meta.bestWave = Math.max(meta.bestWave, state.wave);
+                    saveMeta();
+                    showToast(`Welle ${state.wave} geschafft! +${waveGold}◈ & +${cBonus}✦`);
+                    if (meta.autoWave) {
+                        setTimeout(() => { if (state.active && !state.waveActive) startWave(); }, 600);
+                    }
+                    updateAllUI();
+                }
+            }
+
+            function SKIN_DEFS_COLOR(t) {
+                if (meta.activeSkin !== 'default') {
+                    const sk = SKINS.find(s => s.id === meta.activeSkin);
+                    if (sk && sk.color) return sk.color;
+                }
+                return TOWER_DEFS[t.type]?.color || '#22d3ee';
+            }
+
+            function renderGame() {
+                const canvas = document.getElementById('gameCanvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Raster zeichnen
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        ctx.fillStyle = (r + c) % 2 === 0 ? '#0b1222' : '#0e172a';
+                        ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+                        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+                        ctx.strokeRect(c * cellSize, r * cellSize, cellSize, cellSize);
+                    }
+                }
+
+                // Weg zeichnen
+                if (state.path.length > 1) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+                    ctx.lineWidth = Math.max(8, cellSize * 0.42);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.beginPath();
+                    state.path.forEach((pt, idx) => {
+                        const px = (pt.c + 0.5) * cellSize;
+                        const py = (pt.r + 0.5) * cellSize;
+                        if (idx === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    });
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Start- & Endpunkt
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.arc((startCell.c + 0.5) * cellSize, (startCell.r + 0.5) * cellSize, cellSize * 0.34, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.arc((endCell.c + 0.5) * cellSize, (endCell.r + 0.5) * cellSize, cellSize * 0.34, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Fallen & Mauern zeichnen
+                for (const tr of state.traps) {
+                    const def = TRAP_DEFS[tr.type];
+                    const tw = (tr.w || 1) * cellSize;
+                    const th = (tr.h || 1) * cellSize;
+                    const x = tr.c * cellSize, y = tr.r * cellSize;
+                    ctx.fillStyle = def?.isWall ? 'rgba(100, 116, 139, 0.85)' : 'rgba(244, 63, 94, 0.22)';
+                    ctx.fillRect(x + 3, y + 3, tw - 6, th - 6);
+                    ctx.strokeStyle = def?.color || '#f43f5e';
+                    ctx.lineWidth = state.selectedTrap === tr ? 2.5 : 1.2;
+                    ctx.strokeRect(x + 3, y + 3, tw - 6, th - 6);
+                    if ((tr.stars || 0) > 0) {
+                        ctx.fillStyle = '#fde047';
+                        ctx.font = `bold ${Math.max(9, Math.floor(cellSize * 0.24))}px sans-serif`;
+                        ctx.fillText(`★${tr.stars}`, x + 5, y + th - 5);
+                    }
+                }
+
+                // Türme zeichnen
+                for (const t of state.towers) {
+                    const tw = (t.w || 1) * cellSize;
+                    const th = (t.h || 1) * cellSize;
+                    const cx = t.c * cellSize + tw * 0.5;
+                    const cy = t.r * cellSize + th * 0.5;
+                    const color = SKIN_DEFS_COLOR(t);
+
+                    if (state.selectedTower === t) {
+                        const rng = getTowerStats(t).range * cellSize;
+                        ctx.fillStyle = 'rgba(34, 211, 238, 0.12)';
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, rng, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.roundRect(-tw * 0.42, -th * 0.42, tw * 0.84, th * 0.84, 6);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.rotate(t.angle || 0);
+                    ctx.fillStyle = color;
+                    ctx.fillRect(0, -3, Math.min(tw, th) * 0.48, 6);
+                    ctx.restore();
+
+                    const badge = (t.stars || 0) > 0 ? `★${t.stars} L${t.level}` : `L${t.level}`;
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.font = `bold ${Math.max(9, Math.floor(cellSize * 0.22))}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(badge, cx, cy + th * 0.46);
+                }
+
+                // Monster zeichnen
+                for (const e of state.enemies) {
+                    const r = e.radius * cellSize;
+                    ctx.save();
+                    ctx.translate(e.x, e.y);
+                    ctx.fillStyle = e.flash > 0 ? '#ffffff' : e.color;
+
+                    if (e.moveType === 'fly') {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -r * 1.15);
+                        ctx.lineTo(r * 1.15, 0);
+                        ctx.lineTo(0, r * 1.15);
+                        ctx.lineTo(-r * 1.15, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else if (e.moveType === 'heavy_armor') {
+                        ctx.fillRect(-r, -r, r * 2, r * 2);
+                        ctx.strokeStyle = '#e2e8f0';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(-r, -r, r * 2, r * 2);
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, r, 0, Math.PI * 2);
+                        ctx.fill();
+                        if (e.moveType === 'light_armor') {
+                            ctx.strokeStyle = '#fef08a';
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                        }
+                    }
+
+                    if (meta.showHp) {
+                        const bw = Math.max(20, r * 2.2);
+                        const ratio = Math.max(0, e.hp / e.maxHp);
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                        ctx.fillRect(-bw / 2, -r - 9, bw, 4.5);
+                        ctx.fillStyle = ratio > 0.4 ? '#22c55e' : '#f43f5e';
+                        ctx.fillRect(-bw / 2, -r - 9, bw * ratio, 4.5);
+                    }
+                    ctx.restore();
+                }
+
+                // Projektile
+                for (const p of state.projectiles) {
+                    ctx.fillStyle = p.color || '#22d3ee';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, Math.max(3, cellSize * 0.1), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Schwebende Texte
+                for (const fx of state.effects) {
+                    ctx.fillStyle = fx.color;
+                    ctx.font = 'bold 12px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(fx.text, fx.x, fx.y);
+                }
+            }
+
+            // Klick auf das Spielfeld: Auswählen oder Bauen
+            document.getElementById('gameCanvas').addEventListener('click', (ev) => {
+                if (!state.active) return;
+                const canvas = ev.currentTarget;
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const px = (ev.clientX - rect.left) * scaleX;
+                const py = (ev.clientY - rect.top) * scaleY;
+                const c = Math.floor(px / cellSize);
+                const r = Math.floor(py / cellSize);
+                if (c < 0 || r < 0 || c >= cols || r >= rows) return;
+
+                const hitTower = state.towers.find(t => c >= t.c && c < t.c + (t.w || 1) && r >= t.r && r < t.r + (t.h || 1));
+                if (hitTower) {
+                    state.selectedTower = hitTower;
+                    state.selectedTrap = null;
+                    updateAllUI();
+                    return;
+                }
+
+                const hitTrap = state.traps.find(tr => c >= tr.c && c < tr.c + (tr.w || 1) && r >= tr.r && r < tr.r + (tr.h || 1));
+                if (hitTrap && (state.buildTool !== hitTrap.type || hitTrap.type === 'wall')) {
+                    state.selectedTrap = hitTrap;
+                    state.selectedTower = null;
+                    updateAllUI();
+                    return;
+                }
+
+                state.selectedTower = null;
+                state.selectedTrap = null;
+
+                if (c === startCell.c && r === startCell.r) return;
+                if (c === endCell.c && r === endCell.r) return;
+
+                if (TRAP_DEFS[state.buildTool]) {
+                    const def = TRAP_DEFS[state.buildTool];
+                    const fp = getFootprintCells(def, c, r);
+                    if (state.gold < def.cost) { showToast('Nicht genug Gold!'); return; }
+                    if (fp.cells.some(p => p.c < 0 || p.r < 0 || p.c >= cols || p.r >= rows)) { showToast('Passt nicht mehr aufs Spielfeld!'); return; }
+                    if (fp.cells.some(p => (p.c === startCell.c && p.r === startCell.r) || (p.c === endCell.c && p.r === endCell.r))) {
+                        showToast('Start/Ziel darf nicht blockiert werden.');
+                        return;
+                    }
+                    if (fp.cells.some(p => state.traps.some(tr => p.c >= tr.c && p.c < tr.c + (tr.w || 1) && p.r >= tr.r && p.r < tr.r + (tr.h || 1)) || state.towers.some(t => p.c >= t.c && p.c < t.c + (t.w || 1) && p.r >= t.r && p.r < t.r + (t.h || 1)))) {
+                        showToast('Feld bereits belegt.');
+                        return;
+                    }
+
+                    if (def.isWall) {
+                        const testPath = computePath(fp.cells);
+                        if (!testPath) { showToast('Mauer darf den Weg nicht komplett blockieren!'); return; }
+                    }
+                    state.gold -= def.cost;
+                    state.builds += 1;
+                    progressQuest('builds', 1);
+                    state.traps.push({ c, r, w: fp.w, h: fp.h, type: state.buildTool, level: 1, stars: 0, cooldown: 0 });
+                    state.path = computePath() || state.path;
+                    updateAllUI();
+                    return;
+                }
+
+                if (TOWER_DEFS[state.buildTool]) {
+                    const def = TOWER_DEFS[state.buildTool];
+                    const fp = getFootprintCells(def, c, r);
+                    if (state.gold < def.cost) { showToast('Nicht genug Gold!'); return; }
+                    if (fp.cells.some(p => p.c < 0 || p.r < 0 || p.c >= cols || p.r >= rows)) { showToast('Passt nicht mehr aufs Spielfeld!'); return; }
+                    if (fp.cells.some(p => (p.c === startCell.c && p.r === startCell.r) || (p.c === endCell.c && p.r === endCell.r))) {
+                        showToast('Start/Ziel darf nicht blockiert werden.');
+                        return;
+                    }
+                    if (fp.cells.some(p => state.towers.some(t => p.c >= t.c && p.c < t.c + (t.w || 1) && p.r >= t.r && p.r < t.r + (t.h || 1)) || state.traps.some(tr => p.c >= tr.c && p.c < tr.c + (tr.w || 1) && p.r >= tr.r && p.r < tr.r + (tr.h || 1)))) {
+                        showToast('Feld ist bereits belegt.');
+                        return;
+                    }
+                    const testPath = computePath(fp.cells);
+                    if (!testPath) { showToast('Turm darf den Weg nicht komplett blockieren!'); return; }
+                    state.gold -= def.cost;
+                    state.builds += 1;
+                    progressQuest('builds', 1);
+                    state.towers.push({ c, r, w: fp.w, h: fp.h, type: state.buildTool, level: 1, stars: 0, cooldown: 0, angle: 0 });
+                    state.path = testPath;
+                    updateAllUI();
+                }
+            });
+
+            // Upgrade / Evolution für ausgewählten Turm (Max Level 5 -> max. 1 ★ Evolution zurück auf Level 1)
+            document.getElementById('btn-upgrade-tower').onclick = () => {
+                const t = state.selectedTower;
+                if (!t) return;
+                const def = TOWER_DEFS[t.type];
+                const stars = t.stars || 0;
+                if (t.level < 5) {
+                    const cost = getUpgradeCost(def.cost, t.level);
+                    if (state.gold < cost) { showToast('Nicht genug Gold!'); return; }
+                    state.gold -= cost;
+                    t.level += 1;
+                } else if (stars < 1) {
+                    const evoCost = Math.round(def.cost * 2.2);
+                    if (state.gold < evoCost) { showToast('Nicht genug Gold für ★1 Evolution!'); return; }
+                    state.gold -= evoCost;
+                    t.stars = 1;
+                    t.level = 1;
+                    showToast(`${def.name} ★1 Evolution abgeschlossen! (+20% Range/DMG/Tempo)`);
+                } else {
+                    showToast('Maximale Stufe & Evolution (★1) erreicht!');
+                }
+                updateAllUI();
+            };
+            // Upgrade / Evolution für ausgewählte Falle (Max Level 5 -> max. 1 ★ Evolution)
+            document.getElementById('btn-upgrade-trap').onclick = () => {
+                const tr = state.selectedTrap;
+                if (!tr) return;
+                const def = TRAP_DEFS[tr.type];
+                const stars = tr.stars || 0;
+                if (tr.level < 5) {
+                    const cost = getUpgradeCost(def.cost, tr.level);
+                    if (state.gold < cost) { showToast('Nicht genug Gold!'); return; }
+                    state.gold -= cost;
+                    tr.level += 1;
+                } else if (stars < 1) {
+                    const evoCost = Math.round(def.cost * 2.0);
+                    if (state.gold < evoCost) { showToast('Nicht genug Gold für ★1 Evolution!'); return; }
+                    state.gold -= evoCost;
+                    tr.stars = 1;
+                    tr.level = 1;
+                    showToast(`${def.name} ★1 Evolution abgeschlossen!`);
+                } else {
+                    showToast('Maximale Stufe & Evolution (★1) erreicht!');
+                }
+                updateAllUI();
+            };
+
+            document.getElementById('btn-remove-trap').onclick = () => {
+                const tr = state.selectedTrap;
+                if (!tr) return;
+                state.traps = state.traps.filter(x => x !== tr);
+                state.selectedTrap = null;
+                state.path = computePath() || state.path;
+                updateAllUI();
+            };
+
+            // Menü-Navigation
+            function openMenuView(viewName) {
+                document.querySelectorAll('[id^="menu-view-"]').forEach(el => el.classList.add('hidden'));
+                const target = document.getElementById(`menu-view-${viewName}`);
+                if (target) target.classList.remove('hidden');
+                updateAllUI();
+            }
+
+            document.querySelectorAll('[data-open-view]').forEach(btn => {
+                btn.addEventListener('click', () => openMenuView(btn.dataset.openView));
+            });
+
+            document.querySelectorAll('[data-back-menu]').forEach(btn => {
+                btn.addEventListener('click', () => openMenuView('main'));
+            });
+
+            document.getElementById('btn-play-now').onclick = () => {
+                state.difficulty = document.getElementById('sel-difficulty').value;
+                state.speed = Number(document.getElementById('sel-start-speed').value) || 1;
+                const slotId = document.getElementById('sel-save-slot').value;
+                document.getElementById('menu-screen').classList.add('hidden');
+                document.getElementById('game-screen').classList.remove('hidden');
+                state.active = true;
+
+                if (slotId) {
+                    const found = loadSaves().find(s => s.id === slotId);
+                    if (found) {
+                        state.wave = found.wave || 0;
+                        state.gold = found.gold || 180;
+                        state.lives = found.lives || 20;
+                        state.towers = found.towers || [];
+                        state.traps = found.traps || [];
+                        syncGridDimensions(false);
+                        showToast(`Spielstand "${found.label}" geladen!`);
+                        updateAllUI();
+                        return;
+                    }
+                }
+                resetGameState(0, false);
+            };
+
+            document.getElementById('btn-back-menu').onclick = () => {
+                state.active = false;
+                document.getElementById('game-screen').classList.add('hidden');
+                document.getElementById('menu-screen').classList.remove('hidden');
+                openMenuView('main');
+            };
+
+            document.getElementById('btn-start-wave').onclick = startWave;
+
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.onclick = () => {
+                    state.speed = Number(btn.dataset.speed) || 1;
+                    updateAllUI();
+                };
+            });
+
+            document.getElementById('btn-rotate-dir').onclick = () => {
+                state.wallDirH = !state.wallDirH;
+                showToast(state.wallDirH ? 'Ausrichtung: Horizontal' : 'Ausrichtung: Vertikal');
+            };
+
+            document.getElementById('btn-continue-checkpoint').onclick = () => {
+                resetGameState(state.wave, true);
+            };
+
+            document.getElementById('btn-full-restart').onclick = () => {
+                resetGameState(0, false);
+            };
+
+            // Endportal upgraden (+5 Max-Leben, +5 aktuelle Leben, +18 Portal-Schockpuls am Ziel)
+            document.getElementById('btn-upgrade-portal').onclick = () => {
+                const cost = 75 + (state.portalLevel - 1) * 55;
+                if (state.gold < cost) {
+                    showToast(`Nicht genug Gold (${cost} ◈ benötigt)!`);
+                    return;
+                }
+                state.gold -= cost;
+                state.portalLevel += 1;
+                state.maxLives += 5;
+                state.lives = Math.min(state.maxLives, state.lives + 5);
+                showToast(`Endportal auf Lv.${state.portalLevel} aufgewertet! (+5 Leben & mehr Schock-DMG)`);
+                updateAllUI();
+            };
+
+            // Übersicht Modal
+            document.getElementById('btn-open-dex').onclick = () => {
+                const tBox = document.getElementById('dex-towers-list');
+                const eBox = document.getElementById('dex-enemies-list');
+                tBox.innerHTML = Object.entries(TOWER_DEFS).map(([k, d]) => `
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                        <div class="font-black" style="color:${d.color}">${d.name} (${d.w}×${d.h} • ${d.cost} ◈)</div>
+                        <div class="text-slate-300">DMG: ${d.damage} • Reichweite: ${d.range} • Tempo: ${d.fireRate}/s</div>
+                        <div class="text-[11px] text-cyan-300">Stärker gegen: ${ENEMY_DEFS[d.vs]?.name || d.vs}</div>
+                        <div class="text-[11px] text-amber-300">Evo (${d.evoName}): ${d.evoAbility}</div>
+                    </div>
+                `).join('');
+                eBox.innerHTML = Object.values(ENEMY_DEFS).map(ed => `
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                        <div class="font-black" style="color:${ed.color}">${ed.name}</div>
+                        <div class="text-slate-300">Typ: ${ed.moveType} • Rüstung: ${Math.round(ed.armor * 100)}% • HP: ${ed.hp}</div>
+                        <div class="text-slate-400">${ed.desc}</div>
+                    </div>
+                `).join('');
+                document.getElementById('dex-modal').classList.remove('hidden');
+            };
+            document.getElementById('btn-close-dex').onclick = () => document.getElementById('dex-modal').classList.add('hidden');
+
+            // Shop & Skill-Tree
+            function renderShop() {
+                document.getElementById('shop-crystals').textContent = meta.crystals;
+                const itemsEl = document.getElementById('shop-items-list');
+                itemsEl.innerHTML = '';
+
+                const extraItems = [
+                    { id: 'potion', name: 'Münztrank (+120 Start-Gold)', cost: 60, desc: 'Gibt dir sofort +120 Gold im Spiel.' },
+                    { id: 'spin', name: '+1 Glücksrad-Spin', cost: 50, desc: 'Fügt 1 Drehung am Glücksrad hinzu.' },
+                    ...GAMEPASS_DEFS
+                ];
+
+                extraItems.forEach(it => {
+                    const owned = GAMEPASS_DEFS.some(gp => gp.id === it.id) && meta.ownedPasses.includes(it.id);
+                    const card = document.createElement('div');
+                    card.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2';
+                    card.innerHTML = `<div><div class="font-black text-amber-200">${it.name}</div><div class="text-[11px] text-slate-400">${it.desc}</div></div>`;
+                    const btn = document.createElement('button');
+                    btn.className = `px-3 py-2 rounded-xl font-black shrink-0 ${owned ? 'bg-slate-800 text-emerald-300' : 'bg-amber-500 text-slate-950 hover:bg-amber-400'}`;
+                    btn.textContent = owned ? 'Besitzt ✓' : `${it.cost} ✦`;
+                    btn.disabled = owned || meta.crystals < it.cost;
+                    btn.onclick = () => {
+                        if (meta.crystals < it.cost) return;
+                        meta.crystals -= it.cost;
+                        if (it.id === 'potion') { meta.potions += 1; state.gold += 120; }
+                        else if (it.id === 'spin') meta.wheelSpins += 1;
+                        else meta.ownedPasses.push(it.id);
+                        saveMeta();
+                        showToast(`${it.name} gekauft!`);
+                        updateAllUI();
+                    };
+                    card.appendChild(btn);
+                    itemsEl.appendChild(card);
+                });
+
+                const stEl = document.getElementById('shop-skilltree');
+                stEl.innerHTML = '';
+                const skills = [
+                    {
+                        title: `Krit-Chance (${Math.round(getCritChance() * 100)}%)`,
+                        sub: `Upgrades: ${meta.critChanceUpgrades}/10 (Start 10%)`,
+                        cost: 70 + meta.critChanceUpgrades * 35,
+                        maxed: meta.critChanceUpgrades >= 10,
+                        onBuy: () => { meta.critChanceUpgrades += 1; }
+                    },
+                    {
+                        title: `Krit-Multiplikator (${getCritMultiplier().toFixed(2)}x)`,
+                        sub: `Upgrades: ${meta.critMultUpgrades}/10 (Start 1.5x)`,
+                        cost: 80 + meta.critMultUpgrades * 40,
+                        maxed: meta.critMultUpgrades >= 10,
+                        onBuy: () => { meta.critMultUpgrades += 1; }
+                    },
+                    {
+                        title: `Spielfeld vergrößern (${cols}×${rows})`,
+                        sub: `Upgrades: ${meta.gridExpandUpgrades}/4`,
+                        cost: 120 + meta.gridExpandUpgrades * 80,
+                        maxed: meta.gridExpandUpgrades >= 4,
+                        onBuy: () => { meta.gridExpandUpgrades += 1; syncGridDimensions(false); }
+                    }
+                ];
+
+                skills.forEach(sk => {
+                    const box = document.createElement('div');
+                    box.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between gap-2';
+                    box.innerHTML = `<div><div class="font-black text-rose-300">${sk.title}</div><div class="text-[11px] text-slate-400">${sk.sub}</div></div>`;
+                    const b = document.createElement('button');
+                    b.className = `py-2 px-3 rounded-xl font-black ${sk.maxed ? 'bg-slate-800 text-slate-400' : 'bg-rose-500 text-slate-950 hover:bg-rose-400'}`;
+                    b.textContent = sk.maxed ? 'MAX' : `Upgrade (${sk.cost} ✦)`;
+                    b.disabled = sk.maxed || meta.crystals < sk.cost;
+                    b.onclick = () => {
+                        if (sk.maxed || meta.crystals < sk.cost) return;
+                        meta.crystals -= sk.cost;
+                        sk.onBuy();
+                        saveMeta();
+                        updateAllUI();
+                    };
+                    box.appendChild(b);
+                    stEl.appendChild(box);
+                });
+            }
+
+            document.getElementById('btn-shop-gift-send').onclick = () => {
+                const target = document.getElementById('shop-gift-player').value.trim();
+                const kind = document.getElementById('shop-gift-item').value;
+                if (!target) { showToast('Bitte Empfänger-Spielername eingeben.'); return; }
+                const priceMap = { potion: 60, spin: 50, double_money: 650, crit_master: 800, auto_collect: 550 };
+                const labelMap = { potion: 'Münztrank', spin: '+1 Spin', double_money: '2x Gold-Pass', crit_master: 'Krit-Meister', auto_collect: 'Kristall-Boost' };
+                const cost = priceMap[kind] || 60;
+                if (meta.crystals < cost) { showToast('Nicht genug Kristalle!'); return; }
+                meta.crystals -= cost;
+                meta.giftLog.unshift(`🎁 ${labelMap[kind]} an ${target} verschenkt.`);
+                saveMeta();
+                showToast(`Geschenk an ${target} versendet!`);
+                updateAllUI();
+            };
+
+            // Battlepass
+            function renderBattlepass() {
+                const lvl = Math.min(BP_TIERS.length, Math.floor(meta.bpXp / 100) + 1);
+                document.getElementById('bp-level').textContent = lvl;
+                document.getElementById('bp-xp').textContent = meta.bpXp;
+                const premBtn = document.getElementById('btn-buy-bp-premium');
+                premBtn.textContent = meta.bpPremium ? 'Premium AKTIV ✓' : 'Premium freischalten (900 ✦)';
+                premBtn.disabled = meta.bpPremium || meta.crystals < 900;
+
+                const freeRow = document.getElementById('bp-free-row');
+                const premRow = document.getElementById('bp-prem-row');
+                freeRow.innerHTML = '';
+                premRow.innerHTML = '';
+
+                BP_TIERS.forEach(t => {
+                    const unlocked = meta.bpXp >= t.xp;
+                    const fDone = meta.bpClaimedFree.includes(t.tier);
+                    const fb = document.createElement('button');
+                    fb.className = `min-w-[105px] p-2 rounded-xl border ${fDone ? 'bg-slate-800 border-slate-700 text-slate-500' : unlocked ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-slate-950 border-slate-800 text-slate-400'}`;
+                    fb.innerHTML = `<div class="font-black">Stufe ${t.tier}</div><div>${t.free.label}</div><div class="text-[10px]">${fDone ? 'Abgeholt' : unlocked ? 'Abholen' : `${t.xp} XP`}</div>`;
+                    fb.disabled = !unlocked || fDone;
+                    fb.onclick = () => {
+                        applyReward(t.free);
+                        meta.bpClaimedFree.push(t.tier);
+                        saveMeta();
+                        updateAllUI();
+                    };
+                    freeRow.appendChild(fb);
+
+                    const pDone = meta.bpClaimedPrem.includes(t.tier);
+                    const pb = document.createElement('button');
+                    pb.className = `min-w-[105px] p-2 rounded-xl border ${pDone ? 'bg-slate-800 border-slate-700 text-slate-500' : (unlocked && meta.bpPremium) ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-950 border-slate-800 text-slate-400'}`;
+                    pb.innerHTML = `<div class="font-black">Stufe ${t.tier}</div><div>${t.prem.label}</div><div class="text-[10px]">${pDone ? 'Abgeholt' : !meta.bpPremium ? 'Premium' : unlocked ? 'Abholen' : `${t.xp} XP`}</div>`;
+                    pb.disabled = !unlocked || !meta.bpPremium || pDone;
+                    pb.onclick = () => {
+                        applyReward(t.prem);
+                        meta.bpClaimedPrem.push(t.tier);
+                        saveMeta();
+                        updateAllUI();
+                    };
+                    premRow.appendChild(pb);
+                });
+
+                const qList = document.getElementById('bp-quests-list');
+                qList.innerHTML = '';
+                meta.quests.forEach(q => {
+                    const ready = q.progress >= q.goal && !q.claimed;
+                    const row = document.createElement('div');
+                    row.className = 'p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2';
+                    row.innerHTML = `<div><div class="font-bold">${q.text} (${Math.min(q.goal, q.progress)}/${q.goal})</div><div class="text-[10px] text-cyan-300">+${q.xp} XP</div></div>`;
+                    const actions = document.createElement('div');
+                    actions.className = 'flex gap-1.5';
+
+                    const claim = document.createElement('button');
+                    claim.className = `px-2.5 py-1 rounded-lg font-bold text-[10px] ${q.claimed ? 'bg-slate-800 text-slate-500' : ready ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'}`;
+                    claim.textContent = q.claimed ? 'Fertig' : ready ? 'XP holen' : 'Offen';
+                    claim.disabled = !ready;
+                    claim.onclick = () => {
+                        q.claimed = true;
+                        meta.bpXp += q.xp;
+                        saveMeta();
+                        updateAllUI();
+                    };
+
+                    const reroll = document.createElement('button');
+                    reroll.className = 'px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold text-[10px]';
+                    reroll.textContent = '↻ 50 ✦';
+                    reroll.disabled = meta.crystals < 50;
+                    reroll.onclick = () => {
+                        if (meta.crystals < 50) return;
+                        meta.crystals -= 50;
+                        q.goal = q.goal + 10;
+                        q.progress = 0;
+                        q.claimed = false;
+                        saveMeta();
+                        updateAllUI();
+                    };
+
+                    actions.append(claim, reroll);
+                    row.appendChild(actions);
+                    qList.appendChild(row);
+                });
+            }
+
+            document.getElementById('btn-buy-bp-premium').onclick = () => {
+                if (meta.bpPremium || meta.crystals < 900) return;
+                meta.crystals -= 900;
+                meta.bpPremium = true;
+                saveMeta();
+                showToast('Premium Battlepass freigeschaltet!');
+                updateAllUI();
+            };
+
+            function applyReward(rw) {
+                if (!rw) return;
+                if (rw.type === 'crystals') meta.crystals += rw.amount;
+                if (rw.type === 'gold') state.gold += rw.amount;
+                if (rw.type === 'potion') { meta.potions += rw.amount; state.gold += 120 * rw.amount; }
+                if (rw.type === 'spin') meta.wheelSpins += rw.amount;
+                if (rw.type === 'skin' && rw.skinId && !meta.unlockedSkins.includes(rw.skinId)) {
+                    meta.unlockedSkins.push(rw.skinId);
+                }
+            }
+
+            // Glücksrad + Wahrscheinlichkeitstabelle (Summe = 100%)
+            let wheelAngle = 0;
+            function renderWheel() {
+                document.getElementById('wheel-spins-count').textContent = meta.wheelSpins;
+                const oddsEl = document.getElementById('wheel-odds-list');
+                oddsEl.innerHTML = WHEEL_ITEMS.map(item => `
+                    <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800">
+                        <span class="flex items-center gap-2 font-bold">
+                            <span class="w-3 h-3 rounded-full inline-block" style="background:${item.color}"></span>
+                            ${item.label}
+                        </span>
+                        <span class="font-black text-cyan-300">${item.chance}%</span>
+                    </div>
+                `).join('');
+
+                const wc = document.getElementById('wheel-canvas');
+                if (!wc) return;
+                const ctx = wc.getContext('2d');
+                const cx = wc.width / 2, cy = wc.height / 2, r = cx - 6;
+                ctx.clearRect(0, 0, wc.width, wc.height);
+
+                let startAng = wheelAngle;
+                WHEEL_ITEMS.forEach(item => {
+                    const slice = (item.chance / 100) * Math.PI * 2;
+                    ctx.fillStyle = item.color;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    ctx.arc(cx, cy, r, startAng, startAng + slice);
+                    ctx.closePath();
+                    ctx.fill();
+                    startAng += slice;
+                });
+
+                // Zeiger oben
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(cx, 2);
+                ctx.lineTo(cx - 8, 18);
+                ctx.lineTo(cx + 8, 18);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            document.getElementById('btn-spin-wheel').onclick = () => {
+                if (meta.wheelSpins <= 0) { showToast('Keine Spins mehr übrig!'); return; }
+                meta.wheelSpins -= 1;
+
+                const roll = Math.random() * 100;
+                let acc = 0;
+                let won = WHEEL_ITEMS[0];
+                for (const item of WHEEL_ITEMS) {
+                    acc += item.chance;
+                    if (roll <= acc) { won = item; break; }
+                }
+
+                applyReward(won);
+                wheelAngle += Math.PI * 4 + Math.random() * Math.PI * 2;
+                saveMeta();
+                document.getElementById('wheel-result-text').textContent = `Gewonnen: ${won.label}!`;
+                showToast(`Glücksrad-Gewinn: ${won.label}`);
+                updateAllUI();
+            };
+
+            // Skins
+            function renderSkins() {
+                if (meta.bestWave >= 5 && !meta.unlockedSkins.includes('emerald_venom')) meta.unlockedSkins.push('emerald_venom');
+                if (meta.bestWave >= 10 && !meta.unlockedSkins.includes('violet_storm')) meta.unlockedSkins.push('violet_storm');
+
+                const list = document.getElementById('skins-list');
+                list.innerHTML = '';
+                SKINS.forEach(sk => {
+                    const unlocked = meta.unlockedSkins.includes(sk.id);
+                    const equipped = meta.activeSkin === sk.id;
+                    const div = document.createElement('div');
+                    div.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2';
+                    div.innerHTML = `<div><div class="font-black text-rose-200">${sk.name}</div><div class="text-[11px] text-slate-400">Freischaltung: ${sk.unlock}</div></div>`;
+                    const btn = document.createElement('button');
+                    btn.className = `px-3 py-1.5 rounded-xl font-bold ${equipped ? 'bg-emerald-500 text-slate-950' : unlocked ? 'bg-rose-600 hover:bg-rose-500' : 'bg-slate-800 text-slate-500'}`;
+                    btn.textContent = equipped ? 'Aktiv ✓' : unlocked ? 'Ausrüsten' : 'Gesperrt';
+                    btn.disabled = !unlocked;
+                    btn.onclick = () => {
+                        meta.activeSkin = sk.id;
+                        saveMeta();
+                        updateAllUI();
+                    };
+                    div.appendChild(btn);
+                    list.appendChild(div);
+                });
+            }
+
+            // Codes & Admin-Freischaltung (Admin-Code: AdminNeondefenseJ)
+            document.getElementById('btn-redeem-code').onclick = () => {
+                const raw = document.getElementById('code-input').value.trim();
+                const fb = document.getElementById('code-feedback');
+                if (!raw) return;
+
+                if (raw === 'AdminNeondefenseJ') {
+                    meta.adminUnlocked = true;
+                    saveMeta();
+                    document.getElementById('admin-panel').classList.remove('hidden');
+                    fb.textContent = 'Admin-Zugang aktiviert.';
+                    showToast('Admin-Panel freigeschaltet!');
+                    updateAllUI();
+                    return;
+                }
+
+                const upper = raw.toUpperCase();
+                if (meta.redeemedCodes.includes(upper)) {
+                    fb.textContent = 'Dieser Code wurde bereits eingelöst.';
+                    return;
+                }
+
+                if (upper === 'SOLAR2026') {
+                    meta.redeemedCodes.push(upper);
+                    if (!meta.unlockedSkins.includes('solar_flare')) meta.unlockedSkins.push('solar_flare');
+                    meta.crystals += 75;
+                    saveMeta();
+                    fb.textContent = 'Skin "Solar Flare" + 75 Kristalle erhalten!';
+                } else if (upper === 'NEONSPIN') {
+                    meta.redeemedCodes.push(upper);
+                    meta.wheelSpins += 2;
+                    saveMeta();
+                    fb.textContent = '+2 Glücksrad-Spins erhalten!';
+                } else {
+                    fb.textContent = 'Ungültiger Code.';
+                }
+                updateAllUI();
+            };
+
+            // Admin-Panel Aktionen
+            document.getElementById('btn-close-admin').onclick = () => document.getElementById('admin-panel').classList.add('hidden');
+            document.getElementById('adm-gold').onclick = () => { state.gold += 1000; showToast('+1.000 Gold'); updateAllUI(); };
+            document.getElementById('adm-crystals').onclick = () => { meta.crystals += 250; saveMeta(); showToast('+250 Kristalle'); updateAllUI(); };
+            document.getElementById('adm-spins').onclick = () => { meta.wheelSpins += 5; saveMeta(); showToast('+5 Spins'); updateAllUI(); };
+            document.getElementById('adm-lives').onclick = () => { state.lives = state.maxLives; showToast('Leben aufgefüllt'); updateAllUI(); };
+            document.getElementById('btn-admin-gift').onclick = () => {
+                const name = document.getElementById('admin-gift-name').value.trim();
+                const kind = document.getElementById('admin-gift-kind').value;
+                if (!name) { showToast('Bitte Spielernamen eingeben.'); return; }
+                if (kind === 'crystals') meta.crystals += 100;
+                if (kind === 'gold') state.gold += 500;
+                if (kind === 'spins') meta.wheelSpins += 3;
+                if (kind === 'skin' && !meta.unlockedSkins.includes('admin_void')) meta.unlockedSkins.push('admin_void');
+                meta.giftLog.unshift(`🛡 Admin-Geschenk (${kind}) an ${name} gesendet.`);
+                saveMeta();
+                showToast(`Geschenk an ${name} gesendet!`);
+                updateAllUI();
+            };
+
+            // Freunde & Live-Geschenk
+            function renderFriends() {
+                const fList = document.getElementById('friends-list');
+                const sel = document.getElementById('gift-friend-select');
+                fList.innerHTML = meta.friends.map(f => `<div class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between"><span>👤 ${f}</span><span class="text-emerald-400 font-bold">Online</span></div>`).join('');
+                sel.innerHTML = meta.friends.map(f => `<option value="${f}">${f}</option>`).join('');
+                document.getElementById('gift-log').innerHTML = meta.giftLog.slice(0, 5).map(g => `<div>${g}</div>`).join('');
+            }
+
+            document.getElementById('btn-add-friend').onclick = () => {
+                const inp = document.getElementById('friend-add-input');
+                const name = inp.value.trim();
+                if (!name || meta.friends.includes(name)) return;
+                meta.friends.push(name);
+                inp.value = '';
+                saveMeta();
+                updateAllUI();
+            };
+
+            document.getElementById('btn-send-live-gift').onclick = () => {
+                const friend = document.getElementById('gift-friend-select').value;
+                const type = document.getElementById('gift-type-select').value;
+                if (!friend) return;
+                if (type === 'crystals') {
+                    if (meta.crystals < 50) { showToast('Nicht genug Kristalle!'); return; }
+                    meta.crystals -= 50;
+                } else if (type === 'gold') {
+                    if (state.gold < 150) { showToast('Nicht genug Gold!'); return; }
+                    state.gold -= 150;
+                } else if (type === 'spin') {
+                    if (meta.wheelSpins < 1) { showToast('Kein Spin vorhanden!'); return; }
+                    meta.wheelSpins -= 1;
+                } else if (type === 'potion') {
+                    if (meta.potions < 1) { showToast('Kein Trank vorhanden!'); return; }
+                    meta.potions -= 1;
+                }
+                meta.giftLog.unshift(`⚡ Live-Geschenk (${type}) an ${friend} gesendet.`);
+                saveMeta();
+                showToast(`Live-Geschenk an ${friend} gesendet!`);
+                updateAllUI();
+            };
+
+            // Rangliste
+            function renderLeaderboard() {
+                const entries = [
+                    { name: meta.playerName || 'Gast', wave: Math.max(meta.bestWave, state.wave) },
+                    { name: 'CyberValkyrie', wave: 28 },
+                    { name: 'NeonReaper', wave: 19 },
+                    { name: 'VoltRunner', wave: 12 },
+                    { name: 'PixelGuardian', wave: 7 }
+                ].sort((a, b) => b.wave - a.wave);
+
+                document.getElementById('leaderboard-list').innerHTML = entries.map((e, idx) => `
+                    <div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 flex justify-between font-bold">
+                        <span>#${idx + 1} ${e.name}</span>
+                        <span class="text-amber-300">Welle ${e.wave}</span>
+                    </div>
+                `).join('');
+            }
+
+            // Einstellungen, Spielstände & Layouts (speichern + Kosten berechnen + übernehmen)
+            function computeLayoutCost(layout) {
+                let total = 0;
+                (layout.traps || []).forEach(tr => { total += TRAP_DEFS[tr.type]?.cost || 0; });
+                (layout.towers || []).forEach(t => { total += TOWER_DEFS[t.type]?.cost || 0; });
+                return total;
+            }
+
+            function renderLayouts() {
+                const layouts = loadLayouts();
+                const box = document.getElementById('layouts-list');
+                if (layouts.length === 0) {
+                    box.innerHTML = '<div class="text-slate-500">Noch keine Layouts gespeichert.</div>';
+                    return;
+                }
+                box.innerHTML = '';
+                layouts.forEach((lay, i) => {
+                    const cost = computeLayoutCost(lay);
+                    const row = document.createElement('div');
+                    row.className = 'p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2';
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-black text-amber-200">${lay.name} <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-cyan-300">${lay.visibility === 'public' ? 'Öffentlich' : 'Privat'}</span></div>
+                            <div class="text-[11px] text-slate-400">Erstellungskosten: <span class="text-amber-300 font-bold">${cost} ◈</span> • ${lay.cols || 11}×${lay.rows || 7}</div>
+                        </div>
+                    `;
+                    const applyBtn = document.createElement('button');
+                    applyBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black';
+                    applyBtn.textContent = 'Layout übernehmen';
+                    applyBtn.onclick = () => {
+                        if (state.gold < cost) {
+                            showToast(`Nicht genug Gold (${cost} ◈ benötigt)!`);
+                            return;
+                        }
+                        state.gold -= cost;
+                        state.traps = (lay.traps || []).map(tr => ({ ...tr, cooldown: 0 }));
+                        state.towers = (lay.towers || []).map(t => ({ ...t, cooldown: 0, angle: 0 }));
+                        state.path = computePath() || state.path;
+                        showToast(`Layout "${lay.name}" übernommen (-${cost} ◈)!`);
+                        updateAllUI();
+                    };
+
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'px-2.5 py-1.5 rounded-xl bg-rose-700/80 hover:bg-rose-600 font-bold';
+                    delBtn.textContent = 'Löschen';
+                    delBtn.onclick = () => {
+                        const next = loadLayouts().filter((_, idx) => idx !== i);
+                        saveLayouts(next);
+                        showToast('Layout gelöscht.');
+                        updateAllUI();
+                    };
+                    const actWrap = document.createElement('div');
+                    actWrap.className = 'flex gap-1.5';
+                    actWrap.append(applyBtn, delBtn);
+                    row.appendChild(actWrap);
+                    box.appendChild(row);
+                });
+            }
+
+            document.getElementById('btn-save-layout').onclick = () => {
+                const nameInp = document.getElementById('layout-name-input');
+                const visSel = document.getElementById('layout-visibility-select');
+                const name = nameInp.value.trim() || `Layout ${loadLayouts().length + 1}`;
+                const visibility = visSel.value || 'private';
+                const newLayout = {
+                    name,
+                    visibility,
+                    cols,
+                    rows,
+                    traps: state.traps.map(tr => ({ ...tr, cooldown: 0 })),
+                    towers: state.towers.map(t => ({ ...t, cooldown: 0, angle: 0 }))
+                };
+                const list = loadLayouts();
+                list.unshift(newLayout);
+                saveLayouts(list);
+                nameInp.value = '';
+                showToast(`Layout "${name}" (${visibility === 'public' ? 'Öffentlich' : 'Privat'}) gespeichert!`);
+                updateAllUI();
+            };
+
+            document.getElementById('btn-save-settings').onclick = () => {
+                meta.playerName = document.getElementById('set-player-name').value.trim() || 'Gast';
+                meta.showHp = document.getElementById('set-show-hp').checked;
+                meta.autoWave = document.getElementById('set-auto-wave').checked;
+                saveMeta();
+                showToast('Einstellungen gespeichert!');
+                updateAllUI();
+            };
+
+            document.getElementById('btn-save-slot-now').onclick = () => {
+                const saves = loadSaves();
+                const entry = {
+                    id: String(Date.now()),
+                    label: `${meta.playerName || 'Gast'} • Welle ${state.wave} • ${state.gold} ◈`,
+                    wave: state.wave,
+                    gold: state.gold,
+                    lives: state.lives,
+                    towers: state.towers,
+                    traps: state.traps
+                };
+                saves.unshift(entry);
+                saveSaves(saves.slice(0, 8));
+                showToast('Spielstand gesichert!');
+                updateAllUI();
+            };
+
+            // Direkt aus dem Bau-Menü zugängliche Einstellungen
+            function renderIngameLayouts() {
+                const box = document.getElementById('ingame-layouts-list');
+                if (!box) return;
+                const layouts = loadLayouts();
+                if (layouts.length === 0) {
+                    box.innerHTML = '<div class="text-slate-500">Noch keine Layouts gespeichert.</div>';
+                    return;
+                }
+                box.innerHTML = '';
+                layouts.forEach(lay => {
+                    const cost = computeLayoutCost(lay);
+                    const row = document.createElement('div');
+                    row.className = 'p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2';
+                    row.innerHTML = `<div><div class="font-black text-amber-200">${lay.name}</div><div class="text-[11px] text-slate-400">Kosten: ${cost} ◈ • ${lay.cols || 11}×${lay.rows || 7}</div></div>`;
+                    const btn = document.createElement('button');
+                    btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black';
+                    btn.textContent = 'Übernehmen';
+                    btn.onclick = () => {
+                        if (state.gold < cost) { showToast(`Nicht genug Gold (${cost} ◈)!`); return; }
+                        state.gold -= cost;
+                        state.traps = (lay.traps || []).map(tr => ({ ...tr, w: tr.w || 1, h: tr.h || 1, cooldown: 0 }));
+                        state.towers = (lay.towers || []).map(t => ({ ...t, w: t.w || 1, h: t.h || 1, cooldown: 0, angle: 0 }));
+                        state.path = computePath() || state.path;
+                        showToast(`Layout "${lay.name}" übernommen!`);
+                        updateAllUI();
+                    };
+                    row.appendChild(btn);
+                    box.appendChild(row);
+                });
+            }
+
+            function openIngameSettings() {
+                document.getElementById('ingame-set-show-hp').checked = Boolean(meta.showHp);
+                document.getElementById('ingame-set-auto-wave').checked = Boolean(meta.autoWave);
+                renderIngameLayouts();
+                document.getElementById('ingame-settings-modal').classList.remove('hidden');
+            }
+
+            document.getElementById('btn-open-settings-ingame').onclick = openIngameSettings;
+            document.getElementById('btn-open-settings-panel').onclick = openIngameSettings;
+            document.getElementById('btn-close-ingame-settings').onclick = () => {
+                document.getElementById('ingame-settings-modal').classList.add('hidden');
+            };
+            document.getElementById('btn-ingame-save-settings').onclick = () => {
+                meta.showHp = document.getElementById('ingame-set-show-hp').checked;
+                meta.autoWave = document.getElementById('ingame-set-auto-wave').checked;
+                saveMeta();
+                showToast('Spiel-Einstellungen aktualisiert!');
+                updateAllUI();
+            };
+            document.getElementById('btn-ingame-save-slot').onclick = () => {
+                document.getElementById('btn-save-slot-now').click();
+            };
+
+            // Bau-Buttons rendern
+            function renderBuildPanels() {
+                const trapGrid = document.getElementById('build-traps-grid');
+                trapGrid.innerHTML = '';
+                Object.entries(TRAP_DEFS).forEach(([key, def]) => {
+                    const active = state.buildTool === key;
+                    const fp = getFootprintCells(def, 0, 0);
+                    const btn = document.createElement('button');
+                    btn.className = `p-2 rounded-xl border text-left transition ${active ? 'border-amber-400 bg-amber-500/20' : 'border-slate-800 bg-slate-950 hover:border-slate-700'}`;
+                    btn.innerHTML = `<div class="font-black truncate" style="color:${def.color}">${def.name}</div><div class="text-[10px] text-amber-300">${def.cost} ◈ • ${fp.w}×${fp.h}</div>`;
+                    btn.onclick = () => { state.buildTool = key; renderBuildPanels(); };
+                    trapGrid.appendChild(btn);
+                });
+
+                const towerGrid = document.getElementById('build-towers-grid');
+                towerGrid.innerHTML = '';
+                Object.entries(TOWER_DEFS).forEach(([key, def]) => {
+                    const active = state.buildTool === key;
+                    const fp = getFootprintCells(def, 0, 0);
+                    const btn = document.createElement('button');
+                    btn.className = `p-2 rounded-xl border text-left transition ${active ? 'border-cyan-400 bg-cyan-500/20' : 'border-slate-800 bg-slate-950 hover:border-slate-700'}`;
+                    btn.innerHTML = `<div class="font-black truncate" style="color:${def.color}">${def.name}</div><div class="text-[10px] text-cyan-200">${def.cost} ◈ • ${fp.w}×${fp.h} • vs ${def.vs}</div>`;
+                    btn.onclick = () => { state.buildTool = key; renderBuildPanels(); };
+                    towerGrid.appendChild(btn);
+                });
+            }
+
+            function updateSelectedPanels() {
+                const tBox = document.getElementById('selected-tower-box');
+                if (state.selectedTower) {
+                    const t = state.selectedTower;
+                    const def = TOWER_DEFS[t.type];
+                    const st = getTowerStats(t);
+                    tBox.classList.remove('hidden');
+                    document.getElementById('sel-tower-title').textContent = `${(t.stars || 0) >= 1 ? def.evoName : def.name} (Lv.${t.level}/5)`;
+                    document.getElementById('sel-tower-evo-badge').textContent = `★${t.stars || 0}`;
+                    document.getElementById('sel-tower-stats').innerHTML = `
+                        <div>Schaden: <b>${Math.round(st.damage)}</b> • Reichweite: <b>${st.range.toFixed(1)}</b> • Tempo: <b>${st.fireRate.toFixed(1)}/s</b></div>
+                        <div class="text-[10px] text-amber-300">Evo-Fähigkeit: ${def.evoAbility}</div>
+                    `;
+                    const upBtn = document.getElementById('btn-upgrade-tower');
+                    if (t.level < 5) {
+                        upBtn.disabled = false;
+                        upBtn.textContent = `Upgrade (${getUpgradeCost(def.cost, t.level)} ◈)`;
+                    } else if ((t.stars || 0) < 1) {
+                        upBtn.disabled = false;
+                        upBtn.textContent = `★1 Evolution (${Math.round(def.cost * 2.2)} ◈)`;
+                    } else {
+                        upBtn.disabled = true;
+                        upBtn.textContent = '★1 MAX';
+                    }
+                } else {
+                    tBox.classList.add('hidden');
+                }
+
+                const trBox = document.getElementById('selected-trap-box');
+                if (state.selectedTrap) {
+                    const tr = state.selectedTrap;
+                    const def = TRAP_DEFS[tr.type];
+                    const st = getTrapStats(tr);
+                    trBox.classList.remove('hidden');
+                    document.getElementById('sel-trap-title').textContent = `${def.name} (Lv.${tr.level}/5)`;
+                    document.getElementById('sel-trap-star').textContent = `★${tr.stars || 0}`;
+                    document.getElementById('sel-trap-stats').textContent = `Schaden: ${Math.round(st.damage)} • Cooldown: ${st.cooldown.toFixed(2)}s`;
+                    const upTr = document.getElementById('btn-upgrade-trap');
+                    if (tr.level < 5) {
+                        upTr.disabled = false;
+                        upTr.textContent = `Upgrade (${getUpgradeCost(def.cost, tr.level)} ◈)`;
+                    } else if ((tr.stars || 0) < 1) {
+                        upTr.disabled = false;
+                        upTr.textContent = `★1 Evolution (${Math.round(def.cost * 2.0)} ◈)`;
+                    } else {
+                        upTr.disabled = true;
+                        upTr.textContent = '★1 MAX';
+                    }
+                } else {
+                    trBox.classList.add('hidden');
+                }
+            }
+
+            function updateAllUI() {
+                document.getElementById('menu-player-name').textContent = meta.playerName || 'Gast';
+                document.getElementById('menu-crystals').textContent = `${meta.crystals} ✦`;
+                document.getElementById('menu-best-wave').textContent = meta.bestWave;
+
+                document.getElementById('hud-gold').textContent = state.gold;
+                document.getElementById('hud-lives').textContent = state.lives;
+                document.getElementById('hud-max-lives').textContent = state.maxLives;
+                document.getElementById('portal-level').textContent = state.portalLevel;
+                const portalShockDmg = Math.max(0, (state.portalLevel - 1) * 18);
+                document.getElementById('portal-stats').textContent = `+${(state.portalLevel - 1) * 5} Max-Leben • Portal-Schock: ${portalShockDmg}`;
+                const upPortalBtn = document.getElementById('btn-upgrade-portal');
+                if (upPortalBtn) upPortalBtn.textContent = `Upgrade (${75 + (state.portalLevel - 1) * 55} ◈)`;
+                document.getElementById('hud-wave').textContent = state.wave;
+                document.getElementById('hud-crystals').textContent = meta.crystals;
+                document.getElementById('hud-crit-info').textContent = `⚡ Krit: ${Math.round(getCritChance() * 100)}% (${getCritMultiplier().toFixed(2)}x)`;
+                document.getElementById('game-status-label').textContent = state.waveActive ? `Welle ${state.wave} läuft` : 'Bauphase';
+
+                document.querySelectorAll('.speed-btn').forEach(b => {
+                    const active = Number(b.dataset.speed) === state.speed;
+                    b.className = `speed-btn px-2.5 py-1.5 rounded-xl font-black ${active ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}`;
+                });
+
+                const slotSel = document.getElementById('sel-save-slot');
+                const prevVal = slotSel.value;
+                slotSel.innerHTML = '<option value="">Neues Spiel starten</option>' + loadSaves().map(s => `<option value="${s.id}">${s.label}</option>`).join('');
+                slotSel.value = prevVal;
+
+                document.getElementById('set-player-name').value = meta.playerName || 'Gast';
+                document.getElementById('set-show-hp').checked = Boolean(meta.showHp);
+                document.getElementById('set-auto-wave').checked = Boolean(meta.autoWave);
+
+                renderBuildPanels();
+                updateSelectedPanels();
+                renderShop();
+                renderBattlepass();
+                renderWheel();
+                renderSkins();
+                renderFriends();
+                renderLeaderboard();
+                renderLayouts();
+            }
+
+            let lastTime = performance.now();
+            function loop(now) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                updateSimulation(dt);
+                renderGame();
+                requestAnimationFrame(loop);
+            }
+
+            window.addEventListener('load', () => {
+                syncGridDimensions(false);
+                updateAllUI();
+                requestAnimationFrame(loop);
+            });
+        })();
+    </script>
+</body>
+</html>
